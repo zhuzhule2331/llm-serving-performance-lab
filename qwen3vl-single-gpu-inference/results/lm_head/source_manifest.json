@@ -1,0 +1,51 @@
+{
+  "archive": {
+    "path_hint": "Qwen3VL_full_archive_20261125_185035.zip",
+    "sha256": "c68830a79a2c8056f3c698c18c1190a17928c456f099dc9f4deced9d8bcdd44d",
+    "note": "Private archive; not distributed in this repository."
+  },
+  "files": {
+    "kernels/lm_head/baseline_int8_gemv_v2.cu": {
+      "archive_path": "source_tree/int8_lmhead_final_v4/baseline_int8_gemv_v2.cu",
+      "archive_sha256": "5aa01374b5f2ae9a68e1e0feec408bfcd96234ad603fb3afa2c030bf0b0b1316",
+      "candidate_sha256": "5aa01374b5f2ae9a68e1e0feec408bfcd96234ad603fb3afa2c030bf0b0b1316",
+      "role": "exact baseline source"
+    },
+    "kernels/lm_head/ncu_int8_probe.cu": {
+      "archive_path": "source_tree/int8_lmhead_final_v4/ncu_int8_probe.cu",
+      "archive_sha256": "3a0493b1ca1e0784ce4fd9fa972bd787f20cb6f39d04b212bb544a738e64dc0f",
+      "candidate_sha256": "3a0493b1ca1e0784ce4fd9fa972bd787f20cb6f39d04b212bb544a738e64dc0f",
+      "role": "historical V2/char4/vec4 probe source"
+    },
+    "kernels/lm_head/ncu_int8_probe.cpp": {
+      "archive_path": "source_tree/int8_lmhead_final_v4/ncu_int8_probe.cpp",
+      "archive_sha256": "ff2b912211c4c9f464b960dc0593129b4bfeedf620a1f40ae82b4243b57a3391",
+      "candidate_sha256": "ff2b912211c4c9f464b960dc0593129b4bfeedf620a1f40ae82b4243b57a3391",
+      "role": "historical pybind wrapper"
+    },
+    "benchmarks/lm_head/final_bench.py": {
+      "archive_path": "source_tree/int8_lmhead_final_v4/final_bench.py",
+      "archive_sha256": "88c1154027f41fa89f51bc8d9c6b700bf063e64b0593c9fad0e30ec88212d8df",
+      "candidate_sha256": "88c1154027f41fa89f51bc8d9c6b700bf063e64b0593c9fad0e30ec88212d8df",
+      "role": "historical benchmark driver"
+    },
+    "benchmarks/lm_head/run_final.sh": {
+      "archive_path": null,
+      "archive_sha256": null,
+      "candidate_sha256": "1d833f0fed856956dd2e934db4b337b5a24cdb02b308074074525980c189a77a",
+      "role": "new packaging adaptation; absolute server defaults removed"
+    },
+    "results/lm_head/final_bench_results.summary.json": {
+      "archive_path": "source_tree/kernel_integration/int8_lm_head/artifacts/ncu_followup_20261021_110444/final_bench_results.json",
+      "archive_sha256": "f5a9c1740bca693374820686f563278ecf0aa6e09d55b03bfad9fa7600dabf96",
+      "candidate_sha256": "cd52bb535e023173070b16963111cc7ed4b838365c1c8306a9887b20bddcffac",
+      "role": "sanitized derived summary; absolute server paths removed"
+    },
+    "results/lm_head/ncu_key_metrics.json": {
+      "archive_path": "source_tree/kernel_integration/int8_lm_head/artifacts/ncu_followup_20261021_110444/ncu_key_metrics.json",
+      "archive_sha256": "7350957ac4a82e67592e626de8142cfed440a0101964dc02503df99bcb47eaf7",
+      "candidate_sha256": "7350957ac4a82e67592e626de8142cfed440a0101964dc02503df99bcb47eaf7",
+      "role": "NCU aggregate metrics; no private paths"
+    }
+  }
+}

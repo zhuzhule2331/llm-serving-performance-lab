@@ -1,0 +1,25 @@
+[environment]
+# Set these relative to this config file or use absolute local paths.
+nvcc = "nvcc"
+lib_dir = "../build/repro"
+state_dir = "../local_runs/repro"
+# cutlass_include = "/path/to/pinned/cutlass/include"
+
+[model]
+# A local, complete Hugging Face snapshot directory.
+path = "../models/Qwen3-VL-8B-Instruct"
+
+[gpu]
+# Set to the single target device UUID from nvidia-smi -L.
+uuid = "GPU-REPLACE_WITH_LOCAL_UUID"
+
+[service]
+port = 8019
+model_name = "qwen3vl-repro"
+max_model_len = 4096
+token_budget = 2048
+max_num_seqs = 8
+gpu_memory_utilization = 0.85
+omp_threads = 4
+# Use [0] for the initial smoke. Use "all" only for the full historical layer coverage.
+layers = [0]

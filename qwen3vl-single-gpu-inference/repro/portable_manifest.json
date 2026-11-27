@@ -1,0 +1,88 @@
+{
+  "initial_release_sha256": "8cf9314902856372d0018ff3ba629789dbc5a39c202a499b5bca89d81a7098f2",
+  "historical_snapshots_preserved": 65,
+  "historical_evidence_hashes_verified": 127,
+  "updated_from_first_release": {
+    ".github/workflows/cpu-audit.yml": {
+      "before_sha256": "19da40aae4c0fb9154a0dc561b791983d3fba61504026498b58d59b6af7334e1",
+      "after_sha256": "be4c6607679df92d252172a0b7f38fdcc1c5a3df0bb571b5676525b840614f91"
+    },
+    ".gitignore": {
+      "before_sha256": "167c14cd1e89b10c18e3712073cbec8f0b32bc53dcc6b38d4f42af4312bc4ee7",
+      "after_sha256": "7a5000a00b840cdedab48f2fa5a2952e6ff854938395ba43583b8038b1864c46"
+    },
+    "README.md": {
+      "before_sha256": "8abe8049a532b636f25c73a9eaaf80a75817adc0a026d06ab2c199f838c679ab",
+      "after_sha256": "08fdc365c9c0bca195e774e124d201d9eea6aeaae7411265762aeae83e491a35"
+    },
+    "README_CN.md": {
+      "before_sha256": "38fa6fd668e0072119e8db9705125697127625c817f93272ae91d4e725170837",
+      "after_sha256": "6d7ed6e8c0a0e5360cff28279bbb2e93aee82796a17eb0c55ed0d7d4f9deaf1d"
+    },
+    "tests/audit_release.py": {
+      "before_sha256": "8ff549c241553856522495bb0bfc840d08356f3122c7538e66fdbe9a96a2988b",
+      "after_sha256": "71791eb923e03c6328e83df8be806ca8096ae6a0bc75710cf336b30374d0c5f3"
+    }
+  },
+  "adapted_runtime_lineage": {
+    "repro/plugin.py": {
+      "originals": {
+        "source_tree/vlm_teaching_lab/perf_lab/kernel01_09c1_dynamic_quiet_ZNSOv0/mlp_w8_pilot/__init__.py": "0579d1784cad8c79534343d07be658a292e74e368749f84491d9edfb92294183",
+        "source_tree/vlm_teaching_lab/perf_lab/kernel01_09b2_vKRF0Z/mlp_w8_pilot/__init__.py": "2023d0aca4ffc0ee28319b21f3d730c61a969e09359757b6dd7a5d4a573c3b53"
+      },
+      "new_sha256": "8ac6714cd722396f6d1e9c2aa1b8368fdf7538a3ca3dc7b13b8ddc49dae8e66b"
+    },
+    "repro/runtime/weights.py": {
+      "originals": {
+        "source_tree/vlm_teaching_lab/perf_lab/kernel01_09c1_dynamic_quiet_ZNSOv0/mlp_w8_pilot/__init__.py": "0579d1784cad8c79534343d07be658a292e74e368749f84491d9edfb92294183"
+      },
+      "new_sha256": "755d14b6b63671158f03afce72e9ec7d877e8206ca6c5ba9b720141c38bcf5db"
+    },
+    "repro/runtime/native.py": {
+      "originals": {
+        "source_tree/vlm_teaching_lab/perf_lab/kernel01_09b2_vKRF0Z/fusion_backend.py": "6e636b39a1e67866a0ff7ce9f9b40a1f99bce076c28548d419b9f7b77a15e7ed",
+        "source_tree/vlm_teaching_lab/perf_lab/kernel01_09b2_vKRF0Z/profile_common.py": "2c326e17599978cfcdf1f9fecbeaf3a11d8e895fd1c0b9b2cbfd4c38caa98615",
+        "source_tree/vlm_teaching_lab/perf_lab/kernel01_09b2_vKRF0Z/w8a8_common.py": "18a72d644a4c772f804f2a20b36189f82aa00a708b28f4b8034a5ee8c02cc911"
+      },
+      "new_sha256": "5f5bc9bab7e3dc3f14e1521607cee096fef219938676337e984f4ed3c69e7ffa"
+    }
+  },
+  "portable_file_sha256": {
+    "repro/README.md": "e976f8a134768059bf496414b3b53f5e5cae0bcc62c30e6578e12864a338c86f",
+    "repro/__init__.py": "51a85e39379da7d42eb6b90eaa41cc3873bcf6d71e3d40d3c804d3e8d01c3bb7",
+    "repro/__main__.py": "9d878616f903c3f85042e8abd0569249f9e4b158c161b1b66a7754ae36851661",
+    "repro/abi.py": "306d8958a91924eb5e1152a01671454748ca582feb6c4dc23d7436c627690c4b",
+    "repro/build.py": "378e5bc9279f859828e701373701befe10ce62723c131b18e6f6c1fa5b3667eb",
+    "repro/config.example.toml": "50286941f87cfeb508d6afa84a9992c5a05db64a957179795bbd5af255f1d639",
+    "repro/config.py": "b4ba723712545f1e1f38360e955782ebb5958830e3a03e7713aaa12904254873",
+    "repro/cuda/cutlass_bridge.cu": "07b2034dd61dd871904d4fd7b17a7d0a624055eddfee3fb038ec995e6993ae2e",
+    "repro/cuda/validated_cutlass_lab.cu": "5dfc8544b66a2c5f646e8cb6ebdade942107d6321a57a17cedcc92a50d0142d5",
+    "repro/cuda/w8_backend.cu": "f3a33a19ffaa90e7e2c4a1306200a35dd8291e49b8122105ac6a4c6c05ef306f",
+    "repro/cuda/w8_v6.cu": "e8f9ddf7253ccf99ced95ec5c410127e4386773ab12aca3f43065cc1d779f5ea",
+    "repro/cuda/w8_v6b.cu": "78bead2c8e9b57f04be48e31da4f50f5d6ee8e5cd812c5f6f0f19badb7cbf945",
+    "repro/cuda/w8_v6c.cu": "488695fdaf19028bfe5cd16ad593e0df83e87203a791ebe45e7a3ddfa1d6eb53",
+    "repro/cuda/w8_v6d.cu": "3232d412f2bbcbf9b928949ff18f7f977fa1781b8f901909c287dd9cf85bb427",
+    "repro/cuda/w8_v6e.cu": "97e84c52e4eb1f176eb8fa24740a417ca0400aa28ad0b5cf8ee992953aad026a",
+    "repro/cuda/w8_v7.cu": "4d30695b687fa2492ff6276671473a8f165b2a1af3f3ba99ff5310a46d218838",
+    "repro/derived_sources.json": "5156673e9e66075b2b259753b233a55b4f08a67a632ae1c8d77995dbe64ce559",
+    "repro/figures/historical_performance.png": "89b04314a64d4dab600a56ddcdf0a9cf33f269c16d760bf8ebb74224df0ce335",
+    "repro/figures/plot_historical.py": "a5843831264a7c6dc9756ae968fe80942a882ab2629e8bd822cc7cd0fea88bec",
+    "repro/mlp.py": "2eb90f56c0de01ed5bc4f5313fefea36193e788419aa407f484026fcc21df024",
+    "repro/plugin.py": "8ac6714cd722396f6d1e9c2aa1b8368fdf7538a3ca3dc7b13b8ddc49dae8e66b",
+    "repro/runtime/__init__.py": "253d96097d93f8e0cf313a67cda2d52f86cf4be30ca04e9f32b149a73b022976",
+    "repro/runtime/b2_kernels.py": "34fe8202c20a25fcf7ee9d5293e99b629bc345c13fe5398f933db279738fe5f0",
+    "repro/runtime/dynamic.py": "d4374f0d775dbecb34271467d3132347bb2d93e59c87db7811db961718fafe5d",
+    "repro/runtime/dynamic_gemm.py": "377bccad52bc6058cf8fbbc8e4f7bd256931f50e53705cedaedbaf31eedfdab8",
+    "repro/runtime/hybrid_adapter.py": "3257e0b230954bde93c83c1327d297f1907d743dd3dfe62ea6f1590513ea977d",
+    "repro/runtime/hybrid_entry.py": "d12bb287a9dec9e840de48593ba6ea6e3a909557ec47ee70ba583213e6d0f1f1",
+    "repro/runtime/hybrid_ops.py": "c4ada3f37546e0b3d1693bcfa9c06120720a07836f5469cd9f2501c449cf3452",
+    "repro/runtime/native.py": "5f5bc9bab7e3dc3f14e1521607cee096fef219938676337e984f4ed3c69e7ffa",
+    "repro/runtime/policies/b4.json": "204d0e4b4f82a137c186e63965ac3fef73157696a1126629bc702bd7eebe0548",
+    "repro/runtime/policies/b5.json": "e673b7dd1a46cdc15d07c9a6bbe3d9445fea2ceb32e881222267d01fccd6a432",
+    "repro/runtime/strict_activation.py": "3adb93de28e95c0e05588897ad37c047aed305cd1965df9d234d89d99844a1c6",
+    "repro/runtime/w8a8.py": "786c7d292796bc04a917a5cd32e3cced7a87ad9969fa15a82f332c26a418f3b2",
+    "repro/runtime/weights.py": "755d14b6b63671158f03afce72e9ec7d877e8206ca6c5ba9b720141c38bcf5db",
+    "repro/service.py": "bdacee61813b3d9d2bfa2e432a334e888a69c4d6747b11f852ac344c5a62d1fd",
+    "repro/tests/test_offline.py": "c024f09882f0ea4d45ef2e4c89ed775ab4be9825c4cd3d640c59ccae39d5cf68"
+  }
+}

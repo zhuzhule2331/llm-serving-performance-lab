@@ -1,4 +1,146 @@
-# LLM Serving Performance Lab
+<!-- QWEN3VL_FEATURED_BEGIN -->
+
+# LLM Serving & GPU Performance Engineering Lab
+
+Personal AI infrastructure research covering GPU kernel engineering,
+quantization, inference runtime, compiler integration, and serving
+performance optimization.
+
+## Featured Project: Qwen3-VL Single-GPU Inference Optimization
+
+[English Documentation](qwen3vl-single-gpu-inference/README.md) |
+[中文技术文档](qwen3vl-single-gpu-inference/README_CN.md)
+
+Cross-layer inference optimization on a single NVIDIA RTX 3090 (24 GB),
+covering CUDA C++, Triton, CUTLASS, selective INT8 quantization,
+vLLM runtime integration, CUDA Graphs, and SLO-aware serving.
+
+### End-to-End Performance
+
+| Metric | BF16 Baseline | Dynamic W8 | Improvement |
+|---|---:|---:|---:|
+| Text throughput, C=1 | 37.074 tok/s | 58.682 tok/s | +58.3% |
+| Text throughput, C=8 | 273.533 tok/s | 411.075 tok/s | +50.3% |
+| Model-loading memory | 16.65 GiB | 11.59 GiB | -30.4% |
+| KV-cache token capacity | 9,600 | 46,400 | 4.83x |
+
+Both configurations use Compile + CUDA Graph.
+The optimized serving path is B2 Dynamic Triton W8A16/W8A8.
+
+![Throughput](qwen3vl-single-gpu-inference/assets/figures/throughput_09c2.png)
+
+![Memory and KV Cache](qwen3vl-single-gpu-inference/assets/figures/memory_kv_09c2.png)
+
+### GPU Kernel Engineering
+
+| Independent Microbenchmark | Result |
+|---|---:|
+| Single-MLP W8A16, M=1 | 2.74x |
+| Single-MLP W8A8 candidate, M=192 | 3.51x |
+| LM Head INT8 vec4 vs BF16 | 2.159x |
+| LM Head INT8 vec4 vs INT8 V2 | 1.403x |
+| LM Head global-load instructions | -74.7% |
+
+Kernel engineering includes:
+
+- CUDA W8A16 GEMV and vectorized memory access.
+- FP32 accumulators and Warp Shuffle reduction.
+- Gate-Up/SwiGLU fusion.
+- Triton dynamic W8A8 grouped-tile GEMM.
+- CUTLASS INT8 Tensor Core backends.
+- Shape-dependent backend dispatch.
+- Nsight Compute and Nsight Systems profiling.
+
+These are independent kernel microbenchmarks, not full-model speedups.
+The global-load improvement measures instruction count rather than
+DRAM traffic volume.
+
+### Inference Runtime and Compiler
+
+- Selective INT8 quantization of 72 MLP projections across 36 layers.
+- Single-resident quantized weights and meta-parameter replacement.
+- vLLM post-load hooks and dynamic backend dispatch.
+- PyTorch Custom Ops and FakeTensor integration.
+- CUDA Graph capture/replay and EngineCore execution-path auditing.
+- Dynamic M specialization and compilation-cache optimization.
+- Strict SwiGLU rounding boundaries and numerical regression testing.
+
+### Serving Performance
+
+| Operating Point | Window Goodput | Offered SLO | Active Rejections |
+|---|---:|---:|---:|
+| BF16 baseline | 0.20 req/s | 10% | 0/160 |
+| W8, zero-rejection configuration | 1.60 req/s | 85% | 0/160 |
+| W8, bounded admission configuration | 1.6125 req/s | 83.125% | 27/160 |
+
+The zero-rejection configuration achieves 8.0x window goodput.
+The bounded-admission configuration achieves 8.06x window goodput
+with an explicit rejection/latency trade-off.
+
+The admission strategies operate at the client entry point and reuse
+the native vLLM scheduler.
+
+![Serving Results](qwen3vl-single-gpu-inference/assets/figures/serving_joint02.png)
+
+### Source Code and Technical Documentation
+
+| Component | Source / Documentation |
+|---|---|
+| CUDA C++ kernels | [kernels/cuda](qwen3vl-single-gpu-inference/kernels/cuda/) |
+| CUTLASS backend | [kernels/cutlass](qwen3vl-single-gpu-inference/kernels/cutlass/) |
+| LM Head optimization | [kernels/lm_head](qwen3vl-single-gpu-inference/kernels/lm_head/) |
+| Triton dynamic quantization | [integration/vllm/dynamic](qwen3vl-single-gpu-inference/integration/vllm/dynamic/) |
+| Hybrid runtime integration | [integration/vllm/hybrid](qwen3vl-single-gpu-inference/integration/vllm/hybrid/) |
+| Performance benchmarks | [benchmarks](qwen3vl-single-gpu-inference/benchmarks/) |
+| Experimental evidence | [results](qwen3vl-single-gpu-inference/results/) |
+| Technical reports | [docs](qwen3vl-single-gpu-inference/docs/) |
+| Reproduction harness | [repro](qwen3vl-single-gpu-inference/repro/) |
+| System architecture | [architecture.md](qwen3vl-single-gpu-inference/docs/architecture.md) |
+
+### Reproducibility Status
+
+| Validation | Status |
+|---|---|
+| Historical GPU experiments | Available |
+| Historical source snapshots | 65 recovered |
+| Original evidence references | 130 |
+| CPU static audit | PASS |
+| Offline unit tests | 9/9 PASS |
+| CUDA native compilation | 3/3 PASS |
+| Native ABI verification | PASS |
+| Independent CUTLASS compilation | NOT_TESTED |
+| Independent GPU numerical validation | NOT_TESTED |
+| Independent vLLM serving reproduction | NOT_TESTED |
+| Full benchmark rerun | NOT_RUN |
+
+Historical measurements and current independent validation are
+reported separately.
+
+### License and Usage
+
+The Qwen3-VL subproject is provided for non-commercial learning,
+academic research, technical discussion, and portfolio demonstration.
+
+Commercial use of the author's original code and materials requires
+prior written authorization.
+
+Third-party components remain subject to their respective licenses.
+
+See the subproject [LICENSE](qwen3vl-single-gpu-inference/LICENSE)
+and [NOTICE](qwen3vl-single-gpu-inference/NOTICE).
+
+Copyright (c) 2026 zhuzhule2331.
+
+<!-- QWEN3VL_FEATURED_END -->
+
+---
+
+## Previous LLM Serving Research
+
+The following section preserves the earlier serving performance
+experiments and their original documentation.
+
+## LLM Serving Performance Lab
 
 > 中文入口：[README.zh-CN.md](README.zh-CN.md)
 
@@ -19,7 +161,7 @@ Exp12  Profiler localization           what changes on the GPU?
 Exp11  Interaction experiment          manipulate remaining local prefill work and re-test
 ```
 
-## Three numbers
+### Three numbers
 
 | Experiment | Result |
 |---|---|
@@ -33,7 +175,7 @@ was taken.
 
 ---
 
-## Why this exists
+### Why this exists
 
 `max_num_batched_tokens` (MBT) is a **static server flag** — changing it requires restarting the
 engine. Practitioners still have to pick a value. The usual advice ("bigger is better for
@@ -44,7 +186,7 @@ that the right MBT is **workload-dependent** within the regime tested here, and 
 high-concurrency benefit is **associated with remaining local prefill work** rather than faster
 steady-state decode.
 
-## What is in here
+### What is in here
 
 | Layer | Location | Contents |
 |---|---|---|
@@ -55,7 +197,7 @@ steady-state decode.
 These three layers are deliberately kept separate: `results/` holds **frozen aggregates**, not
 recomputed ones, and every figure is generated by reading those files (no hand-typed numbers).
 
-## Read next
+### Read next
 
 | If you want… | Go to |
 |---|---|
@@ -67,7 +209,7 @@ recomputed ones, and every figure is generated by reading those files (no hand-t
 
 ---
 
-## Scope and honesty notes
+### Scope and honesty notes
 
 These are load-bearing — please read them before quoting any number above.
 
@@ -91,7 +233,7 @@ These are load-bearing — please read them before quoting any number above.
 - **Relative comparisons only.** Absolute latencies are specific to this machine, this vLLM
   build (0.28.0), and this power cap.
 
-## Raw profiler captures
+### Raw profiler captures
 
 **Raw profiler captures are omitted because of size.** The `.nsys-rep` / `.sqlite` traces are
 hundreds of MB and are not useful without the matching GPU. This repository instead contains:
@@ -102,7 +244,7 @@ hundreds of MB and are not useful without the matching GPU. This repository inst
 - the **machine-readable timeline summary** and hypothesis status (`results/`),
 - the **figures** derived from them.
 
-## Environment
+### Environment
 
 System dependency (not installable via pip): **NVIDIA Nsight Systems ≥ 2024.5**
 used here with `CuptiUseRawGpuTimestamps=false` under WSL2.
@@ -110,7 +252,7 @@ used here with `CuptiUseRawGpuTimestamps=false` under WSL2.
 Python dependencies are in [`requirements.txt`](requirements.txt); configurable paths are in
 [`env.example`](env.example). See [`docs/reproduction-guide.md`](docs/reproduction-guide.md).
 
-## Provenance
+### Provenance
 
 The code in `common/` and `experiments/` is a **copy** of the frozen scripts that produced the
 formal campaign. The originals are unmodified. Every change made during public-repo preparation
@@ -122,9 +264,9 @@ Evidence boundary: results in `results/` are **aggregates derived from the froze
 artifacts**; they are not the raw per-request logs. The raw logs stay private (size + they
 contain host paths).
 
-## INT8 LM Head study — V2 baseline and vec4 follow-up
+### INT8 LM Head study — V2 baseline and vec4 follow-up
 
-### Latest: vec4 optimization
+#### Latest: vec4 optimization
 
 The vec4 follow-up is a separately archived experiment on the same fixed LM Head shape
 (`[151936, 4096]`, batch≈1, single-token decode, RTX 3090 GPU0).
@@ -144,7 +286,7 @@ of ≈3.61%. No significance test was performed and no significant benefit is cl
 - [NCU key metrics](int8-lm-head/vec4/ncu/ncu_key_metrics.json)
 - [32-request serving CSV](int8-lm-head/vec4/serving/results.csv)
 
-### Historical V2 baseline
+#### Historical V2 baseline
 
 The original V2 study lives in [`int8-lm-head/`](int8-lm-head/README.md). It replaces the LM
 Head projection with a weight-only INT8 representation plus a hand-written CUDA GEMV, integrates
@@ -161,7 +303,7 @@ V2 and vec4 are **different experiments**. Do not compare the V2 96-request resu
 32-request result, add them, or multiply either by the operator ratio. Full methodology, quality
 evaluation and limitations are inside `int8-lm-head/`.
 
-## License
+### License
 
 No `LICENSE` file is included. This does **not** prevent the repository from being public; it
 means default copyright applies and no reuse license is granted. See

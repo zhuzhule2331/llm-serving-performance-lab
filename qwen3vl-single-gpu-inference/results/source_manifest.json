@@ -1,0 +1,457 @@
+{
+  "kernels/cuda/w8_backend.cu": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_02a_Nqg0ke/w8_backend.cu",
+    "archive_sha256": "f3a33a19ffaa90e7e2c4a1306200a35dd8291e49b8122105ac6a4c6c05ef306f",
+    "candidate_sha256": "f3a33a19ffaa90e7e2c4a1306200a35dd8291e49b8122105ac6a4c6c05ef306f",
+    "role": "runtime build source candidate",
+    "redacted": false
+  },
+  "kernels/cuda/w8_v7.cu": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_07a_OGS7a2/w8_v7.cu",
+    "archive_sha256": "4d30695b687fa2492ff6276671473a8f165b2a1af3f3ba99ff5310a46d218838",
+    "candidate_sha256": "4d30695b687fa2492ff6276671473a8f165b2a1af3f3ba99ff5310a46d218838",
+    "role": "runtime build source candidate",
+    "redacted": false
+  },
+  "kernels/cuda/v6/w8_v6d.cu": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_03c_d_ykLdUV/w8_v6d.cu",
+    "archive_sha256": "3232d412f2bbcbf9b928949ff18f7f977fa1781b8f901909c287dd9cf85bb427",
+    "candidate_sha256": "3232d412f2bbcbf9b928949ff18f7f977fa1781b8f901909c287dd9cf85bb427",
+    "role": "historical comparator",
+    "redacted": false
+  },
+  "kernels/cutlass/cutlass_bridge.cu": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_05f_fix_8mU7P2/cutlass_bridge.cu",
+    "archive_sha256": "07b2034dd61dd871904d4fd7b17a7d0a624055eddfee3fb038ec995e6993ae2e",
+    "candidate_sha256": "07b2034dd61dd871904d4fd7b17a7d0a624055eddfee3fb038ec995e6993ae2e",
+    "role": "validated microbenchmark source",
+    "redacted": false
+  },
+  "kernels/cutlass/validated_cutlass_lab.cu": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_05f_fix_8mU7P2/validated_cutlass_lab.cu",
+    "archive_sha256": "5dfc8544b66a2c5f646e8cb6ebdade942107d6321a57a17cedcc92a50d0142d5",
+    "candidate_sha256": "5dfc8544b66a2c5f646e8cb6ebdade942107d6321a57a17cedcc92a50d0142d5",
+    "role": "validated microbenchmark source",
+    "redacted": false
+  },
+  "benchmarks/microbench/w8a8/benchmark_w8a8.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_05f_fix_8mU7P2/benchmark_w8a8.py",
+    "archive_sha256": "2c3d1e6d18827f003778b5cc5a29340c7cd9187df7dbbad73bb153df9dd4c20a",
+    "candidate_sha256": "2c3d1e6d18827f003778b5cc5a29340c7cd9187df7dbbad73bb153df9dd4c20a",
+    "role": "historical benchmark driver",
+    "redacted": false
+  },
+  "integration/vllm/hybrid/backend_common.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09b2_vKRF0Z/backend_common.py",
+    "archive_sha256": "49f7c66f748a4eace3091134adfada81c27375dcf98d58c161a1c03f60aa30d2",
+    "candidate_sha256": "49f7c66f748a4eace3091134adfada81c27375dcf98d58c161a1c03f60aa30d2",
+    "role": "09B2 integration snapshot",
+    "redacted": false
+  },
+  "integration/vllm/hybrid/bench_common.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09b2_vKRF0Z/bench_common.py",
+    "archive_sha256": "ca9479e2c35057e550bca01294a0f97d7f5256ba6b1bf246536771682cd462b9",
+    "candidate_sha256": "ca9479e2c35057e550bca01294a0f97d7f5256ba6b1bf246536771682cd462b9",
+    "role": "09B2 integration snapshot",
+    "redacted": false
+  },
+  "integration/vllm/hybrid/fusion_backend.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09b2_vKRF0Z/fusion_backend.py",
+    "archive_sha256": "6e636b39a1e67866a0ff7ce9f9b40a1f99bce076c28548d419b9f7b77a15e7ed",
+    "candidate_sha256": "6e636b39a1e67866a0ff7ce9f9b40a1f99bce076c28548d419b9f7b77a15e7ed",
+    "role": "09B2 integration snapshot",
+    "redacted": false
+  },
+  "integration/vllm/hybrid/gluon_backend.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09b2_vKRF0Z/gluon_backend.py",
+    "archive_sha256": "7cbd68593b4f6c8a5948e44d389461c8f7fed44e3e978821ca9f20ada410eaba",
+    "candidate_sha256": "7cbd68593b4f6c8a5948e44d389461c8f7fed44e3e978821ca9f20ada410eaba",
+    "role": "09B2 integration snapshot",
+    "redacted": false
+  },
+  "integration/vllm/hybrid/graph_common.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09b2_vKRF0Z/graph_common.py",
+    "archive_sha256": "4adc8319c81a149ae06f5ae87c998aeebc173ff42a1eab93f82b02554fb8dd95",
+    "candidate_sha256": "4adc8319c81a149ae06f5ae87c998aeebc173ff42a1eab93f82b02554fb8dd95",
+    "role": "09B2 integration snapshot",
+    "redacted": false
+  },
+  "integration/vllm/hybrid/hybrid_adapter.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09b2_vKRF0Z/hybrid_adapter.py",
+    "archive_sha256": "cbad47a680f7bfbc2ac50272efd1893d615a54ee56baae8c2cad14185c417a76",
+    "candidate_sha256": "cbad47a680f7bfbc2ac50272efd1893d615a54ee56baae8c2cad14185c417a76",
+    "role": "09B2 integration snapshot",
+    "redacted": false
+  },
+  "integration/vllm/hybrid/hybrid_entry.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09b2_vKRF0Z/hybrid_entry.py",
+    "archive_sha256": "794030f6b881335446b2d8cccb76658d39a5faefa6b104dc761a3afd3350c119",
+    "candidate_sha256": "794030f6b881335446b2d8cccb76658d39a5faefa6b104dc761a3afd3350c119",
+    "role": "09B2 integration snapshot",
+    "redacted": false
+  },
+  "integration/vllm/hybrid/hybrid_ops.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09b2_vKRF0Z/hybrid_ops.py",
+    "archive_sha256": "c57ecf6aa82e57504be5052f23bcb2705b314e46733425de43509437bd7cd7e2",
+    "candidate_sha256": "c57ecf6aa82e57504be5052f23bcb2705b314e46733425de43509437bd7cd7e2",
+    "role": "09B2 integration snapshot",
+    "redacted": false
+  },
+  "integration/vllm/hybrid/hybrid_runtime.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09b2_vKRF0Z/hybrid_runtime.py",
+    "archive_sha256": "a221aec952b5eae6679ff20bbc1ddf97e798671e5b50d8d69944569d23c5ebd9",
+    "candidate_sha256": "a221aec952b5eae6679ff20bbc1ddf97e798671e5b50d8d69944569d23c5ebd9",
+    "role": "09B2 integration snapshot",
+    "redacted": false
+  },
+  "integration/vllm/hybrid/mlp_w8_pilot/__init__.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09b2_vKRF0Z/mlp_w8_pilot/__init__.py",
+    "archive_sha256": "2023d0aca4ffc0ee28319b21f3d730c61a969e09359757b6dd7a5d4a573c3b53",
+    "candidate_sha256": "2023d0aca4ffc0ee28319b21f3d730c61a969e09359757b6dd7a5d4a573c3b53",
+    "role": "09B2 integration snapshot",
+    "redacted": false
+  },
+  "integration/vllm/hybrid/mlp_w8_pilot/e5j_generated_kernels.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09b2_vKRF0Z/mlp_w8_pilot/e5j_generated_kernels.py",
+    "archive_sha256": "377bccad52bc6058cf8fbbc8e4f7bd256931f50e53705cedaedbaf31eedfdab8",
+    "candidate_sha256": "377bccad52bc6058cf8fbbc8e4f7bd256931f50e53705cedaedbaf31eedfdab8",
+    "role": "09B2 integration snapshot",
+    "redacted": false
+  },
+  "integration/vllm/hybrid/profile_common.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09b2_vKRF0Z/profile_common.py",
+    "archive_sha256": "2c326e17599978cfcdf1f9fecbeaf3a11d8e895fd1c0b9b2cbfd4c38caa98615",
+    "candidate_sha256": "2c326e17599978cfcdf1f9fecbeaf3a11d8e895fd1c0b9b2cbfd4c38caa98615",
+    "role": "09B2 integration snapshot",
+    "redacted": false
+  },
+  "integration/vllm/hybrid/sitecustomize.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09b2_vKRF0Z/sitecustomize.py",
+    "archive_sha256": "40d0d3040b2fcf9ddc4b613d5186be13b298ebbdef257a3706eb804a1d1e0ab1",
+    "candidate_sha256": "40d0d3040b2fcf9ddc4b613d5186be13b298ebbdef257a3706eb804a1d1e0ab1",
+    "role": "09B2 integration snapshot",
+    "redacted": false
+  },
+  "integration/vllm/hybrid/strict_activation.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09b2_vKRF0Z/strict_activation.py",
+    "archive_sha256": "3adb93de28e95c0e05588897ad37c047aed305cd1965df9d234d89d99844a1c6",
+    "candidate_sha256": "3adb93de28e95c0e05588897ad37c047aed305cd1965df9d234d89d99844a1c6",
+    "role": "09B2 integration snapshot",
+    "redacted": false
+  },
+  "integration/vllm/hybrid/w8a8_common.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09b2_vKRF0Z/w8a8_common.py",
+    "archive_sha256": "18a72d644a4c772f804f2a20b36189f82aa00a708b28f4b8034a5ee8c02cc911",
+    "candidate_sha256": "18a72d644a4c772f804f2a20b36189f82aa00a708b28f4b8034a5ee8c02cc911",
+    "role": "09B2 integration snapshot",
+    "redacted": false
+  },
+  "integration/vllm/hybrid/runtime_policy.json": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09b2_vKRF0Z/runtime_policy.json",
+    "archive_sha256": "204d0e4b4f82a137c186e63965ac3fef73157696a1126629bc702bd7eebe0548",
+    "candidate_sha256": "204d0e4b4f82a137c186e63965ac3fef73157696a1126629bc702bd7eebe0548",
+    "role": "09B2 integration snapshot",
+    "redacted": false
+  },
+  "integration/vllm/b5/backend_common.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09c3_ttBf3t/overlay_B5/backend_common.py",
+    "archive_sha256": "49f7c66f748a4eace3091134adfada81c27375dcf98d58c161a1c03f60aa30d2",
+    "candidate_sha256": "49f7c66f748a4eace3091134adfada81c27375dcf98d58c161a1c03f60aa30d2",
+    "role": "B5 comparison overlay",
+    "redacted": false
+  },
+  "integration/vllm/b5/bench_common.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09c3_ttBf3t/overlay_B5/bench_common.py",
+    "archive_sha256": "ca9479e2c35057e550bca01294a0f97d7f5256ba6b1bf246536771682cd462b9",
+    "candidate_sha256": "ca9479e2c35057e550bca01294a0f97d7f5256ba6b1bf246536771682cd462b9",
+    "role": "B5 comparison overlay",
+    "redacted": false
+  },
+  "integration/vllm/b5/fusion_backend.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09c3_ttBf3t/overlay_B5/fusion_backend.py",
+    "archive_sha256": "6e636b39a1e67866a0ff7ce9f9b40a1f99bce076c28548d419b9f7b77a15e7ed",
+    "candidate_sha256": "6e636b39a1e67866a0ff7ce9f9b40a1f99bce076c28548d419b9f7b77a15e7ed",
+    "role": "B5 comparison overlay",
+    "redacted": false
+  },
+  "integration/vllm/b5/gluon_backend.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09c3_ttBf3t/overlay_B5/gluon_backend.py",
+    "archive_sha256": "7cbd68593b4f6c8a5948e44d389461c8f7fed44e3e978821ca9f20ada410eaba",
+    "candidate_sha256": "7cbd68593b4f6c8a5948e44d389461c8f7fed44e3e978821ca9f20ada410eaba",
+    "role": "B5 comparison overlay",
+    "redacted": false
+  },
+  "integration/vllm/b5/graph_common.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09c3_ttBf3t/overlay_B5/graph_common.py",
+    "archive_sha256": "4adc8319c81a149ae06f5ae87c998aeebc173ff42a1eab93f82b02554fb8dd95",
+    "candidate_sha256": "4adc8319c81a149ae06f5ae87c998aeebc173ff42a1eab93f82b02554fb8dd95",
+    "role": "B5 comparison overlay",
+    "redacted": false
+  },
+  "integration/vllm/b5/hybrid_adapter.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09c3_ttBf3t/overlay_B5/hybrid_adapter.py",
+    "archive_sha256": "cbad47a680f7bfbc2ac50272efd1893d615a54ee56baae8c2cad14185c417a76",
+    "candidate_sha256": "cbad47a680f7bfbc2ac50272efd1893d615a54ee56baae8c2cad14185c417a76",
+    "role": "B5 comparison overlay",
+    "redacted": false
+  },
+  "integration/vllm/b5/hybrid_entry.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09c3_ttBf3t/overlay_B5/hybrid_entry.py",
+    "archive_sha256": "794030f6b881335446b2d8cccb76658d39a5faefa6b104dc761a3afd3350c119",
+    "candidate_sha256": "794030f6b881335446b2d8cccb76658d39a5faefa6b104dc761a3afd3350c119",
+    "role": "B5 comparison overlay",
+    "redacted": false
+  },
+  "integration/vllm/b5/hybrid_ops.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09c3_ttBf3t/overlay_B5/hybrid_ops.py",
+    "archive_sha256": "c57ecf6aa82e57504be5052f23bcb2705b314e46733425de43509437bd7cd7e2",
+    "candidate_sha256": "c57ecf6aa82e57504be5052f23bcb2705b314e46733425de43509437bd7cd7e2",
+    "role": "B5 comparison overlay",
+    "redacted": false
+  },
+  "integration/vllm/b5/hybrid_runtime.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09c3_ttBf3t/overlay_B5/hybrid_runtime.py",
+    "archive_sha256": "a221aec952b5eae6679ff20bbc1ddf97e798671e5b50d8d69944569d23c5ebd9",
+    "candidate_sha256": "a221aec952b5eae6679ff20bbc1ddf97e798671e5b50d8d69944569d23c5ebd9",
+    "role": "B5 comparison overlay",
+    "redacted": false
+  },
+  "integration/vllm/b5/mlp_w8_pilot/__init__.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09c3_ttBf3t/overlay_B5/mlp_w8_pilot/__init__.py",
+    "archive_sha256": "2023d0aca4ffc0ee28319b21f3d730c61a969e09359757b6dd7a5d4a573c3b53",
+    "candidate_sha256": "2023d0aca4ffc0ee28319b21f3d730c61a969e09359757b6dd7a5d4a573c3b53",
+    "role": "B5 comparison overlay",
+    "redacted": false
+  },
+  "integration/vllm/b5/mlp_w8_pilot/e5j_generated_kernels.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09c3_ttBf3t/overlay_B5/mlp_w8_pilot/e5j_generated_kernels.py",
+    "archive_sha256": "377bccad52bc6058cf8fbbc8e4f7bd256931f50e53705cedaedbaf31eedfdab8",
+    "candidate_sha256": "377bccad52bc6058cf8fbbc8e4f7bd256931f50e53705cedaedbaf31eedfdab8",
+    "role": "B5 comparison overlay",
+    "redacted": false
+  },
+  "integration/vllm/b5/profile_common.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09c3_ttBf3t/overlay_B5/profile_common.py",
+    "archive_sha256": "2c326e17599978cfcdf1f9fecbeaf3a11d8e895fd1c0b9b2cbfd4c38caa98615",
+    "candidate_sha256": "2c326e17599978cfcdf1f9fecbeaf3a11d8e895fd1c0b9b2cbfd4c38caa98615",
+    "role": "B5 comparison overlay",
+    "redacted": false
+  },
+  "integration/vllm/b5/sitecustomize.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09c3_ttBf3t/overlay_B5/sitecustomize.py",
+    "archive_sha256": "40d0d3040b2fcf9ddc4b613d5186be13b298ebbdef257a3706eb804a1d1e0ab1",
+    "candidate_sha256": "40d0d3040b2fcf9ddc4b613d5186be13b298ebbdef257a3706eb804a1d1e0ab1",
+    "role": "B5 comparison overlay",
+    "redacted": false
+  },
+  "integration/vllm/b5/strict_activation.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09c3_ttBf3t/overlay_B5/strict_activation.py",
+    "archive_sha256": "3adb93de28e95c0e05588897ad37c047aed305cd1965df9d234d89d99844a1c6",
+    "candidate_sha256": "3adb93de28e95c0e05588897ad37c047aed305cd1965df9d234d89d99844a1c6",
+    "role": "B5 comparison overlay",
+    "redacted": false
+  },
+  "integration/vllm/b5/w8a8_common.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09c3_ttBf3t/overlay_B5/w8a8_common.py",
+    "archive_sha256": "18a72d644a4c772f804f2a20b36189f82aa00a708b28f4b8034a5ee8c02cc911",
+    "candidate_sha256": "18a72d644a4c772f804f2a20b36189f82aa00a708b28f4b8034a5ee8c02cc911",
+    "role": "B5 comparison overlay",
+    "redacted": false
+  },
+  "integration/vllm/b5/runtime_policy.json": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09c3_ttBf3t/overlay_B5/runtime_policy.json",
+    "archive_sha256": "e673b7dd1a46cdc15d07c9a6bbe3d9445fea2ceb32e881222267d01fccd6a432",
+    "candidate_sha256": "e673b7dd1a46cdc15d07c9a6bbe3d9445fea2ceb32e881222267d01fccd6a432",
+    "role": "B5 comparison overlay",
+    "redacted": false
+  },
+  "integration/vllm/b5/graph_audit.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09c3_ttBf3t/overlay_B5/graph_audit.py",
+    "archive_sha256": "62c42611c80ddaf79ed6292cd7aca1f9fd4052e008b15bec1342bc790cc81840",
+    "candidate_sha256": "62c42611c80ddaf79ed6292cd7aca1f9fd4052e008b15bec1342bc790cc81840",
+    "role": "B5 comparison overlay",
+    "redacted": false
+  },
+  "integration/vllm/hybrid/graph_audit.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09b2_vKRF0Z/graph_audit.py",
+    "archive_sha256": "62c42611c80ddaf79ed6292cd7aca1f9fd4052e008b15bec1342bc790cc81840",
+    "candidate_sha256": "62c42611c80ddaf79ed6292cd7aca1f9fd4052e008b15bec1342bc790cc81840",
+    "role": "09B2 capture audit",
+    "redacted": false
+  },
+  "benchmarks/compiler/enginecore/probe_spawn_identity.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09b2_vKRF0Z/probe_spawn_identity.py",
+    "archive_sha256": "6d18a055378d252d9bfdf07387595c01fa1a02f8b8afbed1aab0b716390aec4a",
+    "candidate_sha256": "6d18a055378d252d9bfdf07387595c01fa1a02f8b8afbed1aab0b716390aec4a",
+    "role": "historical EngineCore identity and smoke drivers",
+    "redacted": false
+  },
+  "benchmarks/compiler/enginecore/compiled_model_smoke.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09b2_vKRF0Z/compiled_model_smoke.py",
+    "archive_sha256": "736b5262c1dd843a05e7237bc7537fee1578699089086812388cb9873aa4a8b1",
+    "candidate_sha256": "736b5262c1dd843a05e7237bc7537fee1578699089086812388cb9873aa4a8b1",
+    "role": "historical EngineCore identity and smoke drivers",
+    "redacted": false
+  },
+  "benchmarks/compiler/enginecore/full_model_smoke.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09b2_vKRF0Z/full_model_smoke.py",
+    "archive_sha256": "6ba172574bcff4cb4f477cb9de2fa4ac07d0d419c2691f0e6c929ed74b9058c2",
+    "candidate_sha256": "6ba172574bcff4cb4f477cb9de2fa4ac07d0d419c2691f0e6c929ed74b9058c2",
+    "role": "historical EngineCore identity and smoke drivers",
+    "redacted": false
+  },
+  "integration/vllm/dynamic/sitecustomize.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09c1_dynamic_quiet_ZNSOv0/sitecustomize.py",
+    "archive_sha256": "566dff9315da32dc7b8ed247fe6fabefec5a4fa37a95629e9edb7b23055f8b43",
+    "candidate_sha256": "566dff9315da32dc7b8ed247fe6fabefec5a4fa37a95629e9edb7b23055f8b43",
+    "role": "B2 quiet plugin snapshot",
+    "redacted": false
+  },
+  "integration/vllm/dynamic/mlp_w8_pilot/__init__.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09c1_dynamic_quiet_ZNSOv0/mlp_w8_pilot/__init__.py",
+    "archive_sha256": "0579d1784cad8c79534343d07be658a292e74e368749f84491d9edfb92294183",
+    "candidate_sha256": "0579d1784cad8c79534343d07be658a292e74e368749f84491d9edfb92294183",
+    "role": "B2 quiet plugin snapshot",
+    "redacted": false
+  },
+  "integration/vllm/dynamic/mlp_w8_pilot/e5j_generated_kernels.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09c1_dynamic_quiet_ZNSOv0/mlp_w8_pilot/e5j_generated_kernels.py",
+    "archive_sha256": "377bccad52bc6058cf8fbbc8e4f7bd256931f50e53705cedaedbaf31eedfdab8",
+    "candidate_sha256": "377bccad52bc6058cf8fbbc8e4f7bd256931f50e53705cedaedbaf31eedfdab8",
+    "role": "B2 quiet plugin snapshot",
+    "redacted": false
+  },
+  "benchmarks/microbench/hybrid/benchmark_hybrid_mlp.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_05_final_R54M0A/benchmark_hybrid_mlp.py",
+    "archive_sha256": "b51421fc95127d2f5729f154172ed38b6188cdee25d76d371069d6fda7dee9fd",
+    "candidate_sha256": "b51421fc95127d2f5729f154172ed38b6188cdee25d76d371069d6fda7dee9fd",
+    "role": "historical benchmark driver/config",
+    "redacted": false
+  },
+  "benchmarks/microbench/hybrid/dispatch_candidates.json": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_05_final_R54M0A/dispatch_candidates.json",
+    "archive_sha256": "f2671c05bf51e434091c739b7d3df9642be7f264f076045fb7f211ec1f5842a1",
+    "candidate_sha256": "f2671c05bf51e434091c739b7d3df9642be7f264f076045fb7f211ec1f5842a1",
+    "role": "historical benchmark driver/config",
+    "redacted": false
+  },
+  "benchmarks/microbench/hybrid/w8a8_common.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_05_final_R54M0A/w8a8_common.py",
+    "archive_sha256": "27043d7fa09be863606c176eaf9f13501f04bfec6b451c10ba31b5af542564d5",
+    "candidate_sha256": "27043d7fa09be863606c176eaf9f13501f04bfec6b451c10ba31b5af542564d5",
+    "role": "historical benchmark driver/config",
+    "redacted": false
+  },
+  "benchmarks/microbench/hybrid/profile_common.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_05_final_R54M0A/profile_common.py",
+    "archive_sha256": "a27093a589b3349cf3a68c29492f5a4de4d45915fa7fecf208162f4b278c47aa",
+    "candidate_sha256": "a27093a589b3349cf3a68c29492f5a4de4d45915fa7fecf208162f4b278c47aa",
+    "role": "historical benchmark driver/config",
+    "redacted": false
+  },
+  "benchmarks/compiler/runtime/test_hybrid_runtime.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_08a_xfz55e/test_hybrid_runtime.py",
+    "archive_sha256": "30675df5c3869581f63cb625415fdbbf76ea92c98784a4f8675576fa94225e50",
+    "candidate_sha256": "30675df5c3869581f63cb625415fdbbf76ea92c98784a4f8675576fa94225e50",
+    "role": "historical graph and runtime test",
+    "redacted": false
+  },
+  "benchmarks/compiler/custom_op/hybrid_ops.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_08b_rauGM7/hybrid_ops.py",
+    "archive_sha256": "f36485e01673663fd5571ca303ff21926ef8dcaf1651a80394c2a4870c0ac5c0",
+    "candidate_sha256": "f36485e01673663fd5571ca303ff21926ef8dcaf1651a80394c2a4870c0ac5c0",
+    "role": "historical out-op implementation and test",
+    "redacted": false
+  },
+  "benchmarks/compiler/custom_op/test_hybrid_ops.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_08b_rauGM7/test_hybrid_ops.py",
+    "archive_sha256": "8dbaee5ec3b7d8d50bf51b60da012e35aaded34ab1669df2f249956cd4cfdd02",
+    "candidate_sha256": "8dbaee5ec3b7d8d50bf51b60da012e35aaded34ab1669df2f249956cd4cfdd02",
+    "role": "historical out-op implementation and test",
+    "redacted": false
+  },
+  "benchmarks/compiler/compile_hybrid_lab.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_08c_fix_yBdBvs/compile_hybrid_lab.py",
+    "archive_sha256": "5b36693c33c46cdf024d9531d6bf6eda5efc5e1a8f70d290a5da7412cdef47cc",
+    "candidate_sha256": "5b36693c33c46cdf024d9531d6bf6eda5efc5e1a8f70d290a5da7412cdef47cc",
+    "role": "historical compiler driver",
+    "redacted": false
+  },
+  "benchmarks/compiler/diagnose_inductor.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_08c_fix_yBdBvs/diagnose_inductor.py",
+    "archive_sha256": "e8317e6888ba11057d3b973d3440f283f53fb86d8b149a2ef1d5cbd56cc0e7b1",
+    "candidate_sha256": "e8317e6888ba11057d3b973d3440f283f53fb86d8b149a2ef1d5cbd56cc0e7b1",
+    "role": "historical compiler driver",
+    "redacted": false
+  },
+  "benchmarks/serving/performance_lab.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09c2_QfpYBN/performance_lab.py",
+    "archive_sha256": "caf4087132dbcdbce24b16604bceb0a75db7228bc627319ab532de4975ea54e2",
+    "candidate_sha256": "40792689a9bd2c8f2e79ce006ea92552ad5ed47a7a61490168779881a60051b4",
+    "role": "historical benchmark driver",
+    "redacted": true
+  },
+  "benchmarks/serving/ablation_lab.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09c3_fix_IVsDp4/ablation_lab.py",
+    "archive_sha256": "175d6ab5b9a6fddc1d6aceb20723ee7bca5167e431494a78798c791b89311718",
+    "candidate_sha256": "175d6ab5b9a6fddc1d6aceb20723ee7bca5167e431494a78798c791b89311718",
+    "role": "historical benchmark driver",
+    "redacted": false
+  },
+  "benchmarks/serving/performance_lab_reference.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09c3_fix_IVsDp4/performance_lab_reference.py",
+    "archive_sha256": "caf4087132dbcdbce24b16604bceb0a75db7228bc627319ab532de4975ea54e2",
+    "candidate_sha256": "40792689a9bd2c8f2e79ce006ea92552ad5ed47a7a61490168779881a60051b4",
+    "role": "historical benchmark driver",
+    "redacted": true
+  },
+  "benchmarks/quality/quality_lab.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09c1_resume_ZNSOv0/quality_lab.py",
+    "archive_sha256": "f17e8a0c37d1c6126623d75da8d0e8c2476156b2fdf6939fd3683be73aaf4185",
+    "candidate_sha256": "41adeae327101f4e69bf4990c0b56abc69394c7ce63e1eca450c64bcfcf30cd5",
+    "role": "historical benchmark driver",
+    "redacted": true
+  },
+  "quantization/exp015_dual_path.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/exp015_dual_path.py",
+    "archive_sha256": "779c504cc659fb92add667e471a3decbc2d99dd24a49ac7dc6e0e472204d5a7e",
+    "candidate_sha256": "779c504cc659fb92add667e471a3decbc2d99dd24a49ac7dc6e0e472204d5a7e",
+    "role": "B2 imported Triton helpers and historical lab",
+    "redacted": false
+  },
+  "quantization/exp016_real_mlp.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/exp016_real_mlp.py",
+    "archive_sha256": "59e821b20463a69b60945cf9647deb7b036a211d5367eae73be2e12fef20ce3f",
+    "candidate_sha256": "59e821b20463a69b60945cf9647deb7b036a211d5367eae73be2e12fef20ce3f",
+    "role": "B2 imported Triton helpers and historical lab",
+    "redacted": false
+  },
+  "quantization/exp017_w8a8_prefill.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/exp017_w8a8_prefill.py",
+    "archive_sha256": "322367726b4d0459d38a0f97bb4591b0b3b7e9a006ff88b233a74e2de508b770",
+    "candidate_sha256": "322367726b4d0459d38a0f97bb4591b0b3b7e9a006ff88b233a74e2de508b770",
+    "role": "B2 imported Triton helpers and historical lab",
+    "redacted": false
+  },
+  "profiling/recover_telemetry.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09h1_fix_qFEtwC/recover_telemetry.py",
+    "archive_sha256": "4c477781a824347f2a4d6548b8d3d2c44e4ac2a03b15e6325d9fd7b2c385e93a",
+    "candidate_sha256": "4c477781a824347f2a4d6548b8d3d2c44e4ac2a03b15e6325d9fd7b2c385e93a",
+    "role": "historical telemetry recovery",
+    "redacted": false
+  },
+  "scripts/kernel01_final_auto.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/kernel01_final_auto.py",
+    "archive_sha256": "a5af96dc638d6030048272ba2cdcfd167c2fc5a572bca934e8f31eec374aaefd",
+    "candidate_sha256": "e3f07ae1061289aecdecae3623aa7f5dd0e1eb623668600482512ce29021d3d0",
+    "role": "historical benchmark controller",
+    "redacted": true
+  },
+  "benchmarks/quality/joint01b_quality_bf16_goldfix.py": {
+    "archive_path": "source_tree/vlm_teaching_lab/perf_lab/joint01b_quality_bf16_goldfix.py",
+    "archive_sha256": "b21a4e6099b436aaa4a28fb72b8253445d947e3868228579cd9b5f2682ff4b5e",
+    "candidate_sha256": "68b1e79ef52c67593f608ccf43d371c8608513bffc375c8fbc8c74e6bc6c8d71",
+    "role": "historical scorer and benchmark driver",
+    "redacted": true
+  }
+}

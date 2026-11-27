@@ -1,0 +1,13 @@
+{
+  "state": "historical_sources_only; latest unlocked delta missing",
+  "derivations": {
+    "results/serving/final_fixed_concurrency.csv": "46ee9a1bf4336731c5f38411f659def1ecb77b92d29448ec39a13ec8f43882c5",
+    "results/serving/final_fixed_timebase_flags.csv": "0e564cfe30740175de86678b740df2dd383560c4315cc6dfc9b1755db4fdbd4c",
+    "results/serving/final_hardware_samples.csv": "45d75c0125897c2e573bef4c3c5f9792cf9f72b2c4718935f0ad1e55175bd13b",
+    "results/serving/final_pressure_9rps.csv": "aa5a16a1d6bddebd45a222c10c43c902ab102f5d93bf95b0f486929891530d16",
+    "results/serving/final_pressure_clock_review.csv": "e97d4db6ff9ad796afd0d0a35e4b55f1814dd1e251cf35779d345e9c8e0342d0",
+    "results/claims_evidence.csv": "a3b6a5eb00f9abc6c8f12fd75b32302d121c8875e804a1551ae932442db738cf",
+    "repro/figures/final_review.png": "46b37485b3eae5de6c001f30c88a3971c48c247bd367a51c7ec30aae63fda771"
+  },
+  "source_hash_index": "results/evidence_manifest.json"
+}

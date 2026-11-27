@@ -1,0 +1,3 @@
+arm,ttft_median_ms,e2e_median_ms,correct_count,runs,prompt_tokens,output_tokens,vision_fa_ms,vision_fa_launches,vision_grid_x,source,profile_source
+original,2205.95,2561.93,10,10,[3833],[15],595.719,27,119,source_tree/vlm_teaching_lab/workloads/omnidocbench/ab_results/resize_20261116_163831/summary.json,source_tree/vlm_teaching_lab/workloads/omnidocbench/ab_results/nsys_20261116_184209/vision_fa_grid_comparison.json
+resize_85pct,1478.81,1827.46,10,10,[2765],[15],300.863,27,86,source_tree/vlm_teaching_lab/workloads/omnidocbench/ab_results/resize_20261116_163831/summary.json,source_tree/vlm_teaching_lab/workloads/omnidocbench/ab_results/nsys_20261116_184209/vision_fa_grid_comparison.json

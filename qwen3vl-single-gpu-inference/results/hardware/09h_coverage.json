@@ -1,0 +1,9 @@
+{
+  "phases": 16,
+  "accepted_anchors": 16,
+  "total_waves": 208,
+  "aligned_waves": 208,
+  "sampled_waves": 201,
+  "fraction": 0.9663461538461539,
+  "source": "source_tree/vlm_teaching_lab/perf_lab/kernel01_09h1_fix_qFEtwC/hardware_analysis_recovered.json"
+}

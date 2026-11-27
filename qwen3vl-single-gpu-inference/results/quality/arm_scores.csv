@@ -1,0 +1,11 @@
+experiment,arm,predictions,source,exact,relaxed
+09C1,Q0,64,source_tree/vlm_teaching_lab/perf_lab/kernel01_09c1_resume_ZNSOv0/Q0/requests.jsonl,42,46
+09C1,Q1,64,source_tree/vlm_teaching_lab/perf_lab/kernel01_09c1_resume_ZNSOv0/Q1/requests.jsonl,43,48
+09C1,Q2,64,source_tree/vlm_teaching_lab/perf_lab/kernel01_09c1_resume_ZNSOv0/Q2/requests.jsonl,41,46
+09C1,Q3,64,source_tree/vlm_teaching_lab/perf_lab/kernel01_09c1_resume_ZNSOv0/Q3/requests.jsonl,41,47
+Final Auto v1 09Q,quality_R1_B2_omp4_C1,64,source_tree/vlm_teaching_lab/perf_lab/kernel01_final_auto_v1/quality_R1_B2_omp4_C1/predictions.jsonl,41,45
+Final Auto v1 09Q,quality_R1_B2_omp4_C4,64,source_tree/vlm_teaching_lab/perf_lab/kernel01_final_auto_v1/quality_R1_B2_omp4_C4/predictions.jsonl,41,45
+Final Auto v1 09Q,quality_R1_B4_omp4_C1,64,source_tree/vlm_teaching_lab/perf_lab/kernel01_final_auto_v1/quality_R1_B4_omp4_C1/predictions.jsonl,42,47
+Final Auto v1 09Q,quality_R1_B4_omp4_C4,64,source_tree/vlm_teaching_lab/perf_lab/kernel01_final_auto_v1/quality_R1_B4_omp4_C4/predictions.jsonl,42,47
+Final Auto v1 09Q,quality_R1_B5_omp4_C1,64,source_tree/vlm_teaching_lab/perf_lab/kernel01_final_auto_v1/quality_R1_B5_omp4_C1/predictions.jsonl,42,47
+Final Auto v1 09Q,quality_R1_B5_omp4_C4,64,source_tree/vlm_teaching_lab/perf_lab/kernel01_final_auto_v1/quality_R1_B5_omp4_C4/predictions.jsonl,40,46

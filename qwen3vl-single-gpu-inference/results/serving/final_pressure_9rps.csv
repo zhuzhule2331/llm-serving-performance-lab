@@ -1,0 +1,4 @@
+batch,arm,rounds,offered,slo_good,window_goodput,source
+current,B2,2,360,174,4.35,source_tree/vlm_teaching_lab/perf_lab/kernel01_final_auto_v1/final_report.json
+current,B4,2,360,101,2.5250000000000004,source_tree/vlm_teaching_lab/perf_lab/kernel01_final_auto_v1/final_report.json
+current,B5,2,360,104,2.6,source_tree/vlm_teaching_lab/perf_lab/kernel01_final_auto_v1/final_report.json

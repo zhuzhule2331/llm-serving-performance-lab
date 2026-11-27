@@ -1,0 +1,24 @@
+{
+  "kernel01_final_auto_v1": {
+    "declared_clock": "current",
+    "statuses": {
+      "PASS": 24
+    },
+    "planned_jobs": 24,
+    "observed_jobs": 24,
+    "unrecorded_jobs": 0,
+    "source": "source_tree/vlm_teaching_lab/perf_lab/kernel01_final_auto_v1/final_report.json",
+    "plan_source": "source_tree/vlm_teaching_lab/perf_lab/kernel01_final_auto_v1/run_manifest.json"
+  },
+  "kernel01_final_auto_unlocked": {
+    "declared_clock": "unlocked",
+    "statuses": {
+      "PASS": 11
+    },
+    "planned_jobs": 24,
+    "observed_jobs": 11,
+    "unrecorded_jobs": 13,
+    "source": "source_tree/vlm_teaching_lab/perf_lab/kernel01_final_auto_unlocked/final_report.json",
+    "plan_source": "source_tree/vlm_teaching_lab/perf_lab/kernel01_final_auto_unlocked/run_manifest.json"
+  }
+}

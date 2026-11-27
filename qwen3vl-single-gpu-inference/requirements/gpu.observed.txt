@@ -1,0 +1,10 @@
+# OBSERVED HISTORICAL VERSIONS — NOT A TESTED LOCK FILE
+# torch==2.13.0+cu129
+# triton==3.7.1
+# vllm==0.28.0
+# CUDA toolkit for the LM Head probe: 12.6
+# CUDA runtime observed by torch: 12.9
+# Python: 3.12.14
+#
+# The exact private wheels, vLLM fork/patch, and CUTLASS commit were not
+# recovered. See docs/reproducibility.md before running GPU commands.

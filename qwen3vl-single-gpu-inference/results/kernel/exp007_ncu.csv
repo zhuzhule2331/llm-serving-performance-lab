@@ -1,0 +1,4 @@
+m,dram_pct,l2_hit_pct,occupancy_pct,math_pipe_stall,long_scoreboard_stall,duration_us,source
+1,84.7,2.2,8.28,6.61,0.76,131.17,source_tree/vlm_teaching_lab/perf_lab/exp007_ncu_20261116_190444/M1_details.txt
+128,50.53,67.57,16.63,20.32,0.64,237.95,source_tree/vlm_teaching_lab/perf_lab/exp007_ncu_20261116_190444/M128_details.txt
+1024,15.98,91.53,16.67,24.87,0.15,1590.0,source_tree/vlm_teaching_lab/perf_lab/exp007_ncu_20261116_190444/M1024_details.txt

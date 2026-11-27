@@ -1,0 +1,3 @@
+# Optional, only for scripts/audit/make_figures.py
+matplotlib>=3.7
+numpy>=1.24

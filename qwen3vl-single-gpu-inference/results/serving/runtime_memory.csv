@@ -1,0 +1,17 @@
+experiment,round,arm,variant,compiled,startup_seconds,model_load_gib,kv_tokens,released_projections,source
+09C2,1,B0,BF16,False,130.44695259496802,16.65,10032,0,source_tree/vlm_teaching_lab/perf_lab/kernel01_09c2_QfpYBN/R1_B0/server.log
+09C2,1,B1,BF16,True,156.9499126090086,16.65,9600,0,source_tree/vlm_teaching_lab/perf_lab/kernel01_09c2_QfpYBN/R1_B1/server.log
+09C2,1,B2,DYNAMIC,True,359.24539920600364,11.59,46400,72,source_tree/vlm_teaching_lab/perf_lab/kernel01_09c2_QfpYBN/R1_B2/server.log
+09C2,1,B3,HYBRID,False,142.50605140102562,11.59,46864,72,source_tree/vlm_teaching_lab/perf_lab/kernel01_09c2_QfpYBN/R1_B3/server.log
+09C2,1,B4,HYBRID,True,192.6752899119747,11.59,46352,72,source_tree/vlm_teaching_lab/perf_lab/kernel01_09c2_QfpYBN/R1_B4/server.log
+09C2,2,B4,HYBRID,True,126.48701727302978,11.59,46352,72,source_tree/vlm_teaching_lab/perf_lab/kernel01_09c2_QfpYBN/R2_B4/server.log
+09C2,2,B3,HYBRID,False,128.53454191196943,11.59,46864,72,source_tree/vlm_teaching_lab/perf_lab/kernel01_09c2_QfpYBN/R2_B3/server.log
+09C2,2,B2,DYNAMIC,True,138.47741936898092,11.59,46384,72,source_tree/vlm_teaching_lab/perf_lab/kernel01_09c2_QfpYBN/R2_B2/server.log
+09C2,2,B1,BF16,True,94.48395779600833,16.65,9600,0,source_tree/vlm_teaching_lab/perf_lab/kernel01_09c2_QfpYBN/R2_B1/server.log
+09C2,2,B0,BF16,False,90.3433633579989,16.65,10032,0,source_tree/vlm_teaching_lab/perf_lab/kernel01_09c2_QfpYBN/R2_B0/server.log
+09C3,1,B2,DYNAMIC,True,385.75170907197753,11.59,46400,72,source_tree/vlm_teaching_lab/perf_lab/kernel01_09c3_fix_IVsDp4/R1_B2/server.log
+09C3,1,B4,HYBRID,True,198.67880085500656,11.59,46352,72,source_tree/vlm_teaching_lab/perf_lab/kernel01_09c3_fix_IVsDp4/R1_B4/server.log
+09C3,1,B5,HYBRID,True,198.72215310600586,11.59,46320,72,source_tree/vlm_teaching_lab/perf_lab/kernel01_09c3_fix_IVsDp4/R1_B5/server.log
+09C3,2,B5,HYBRID,True,134.49937831697753,11.59,46320,72,source_tree/vlm_teaching_lab/perf_lab/kernel01_09c3_fix_IVsDp4/R2_B5/server.log
+09C3,2,B4,HYBRID,True,130.4674140579882,11.59,46352,72,source_tree/vlm_teaching_lab/perf_lab/kernel01_09c3_fix_IVsDp4/R2_B4/server.log
+09C3,2,B2,DYNAMIC,True,132.4407037899946,11.59,46384,72,source_tree/vlm_teaching_lab/perf_lab/kernel01_09c3_fix_IVsDp4/R2_B2/server.log

@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you reference this engineering portfolio, cite the project title and the historical performance report."
+title: "Qwen3-VL Single-GPU Inference Optimization"
+abstract: "Cross-layer optimization of quantized MLP kernels, vLLM runtime integration, and SLO-aware serving on an RTX 3090."
+authors:
+  - name: "zhuzhule2331"
+version: "2026.11"
+date-released: "2026-11-27"
+license: "LicenseRef-NC-Research-1.0"

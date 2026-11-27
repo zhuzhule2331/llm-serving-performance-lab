@@ -1,0 +1,287 @@
+{
+  "version": "08A-pilot-v1",
+  "architecture": "sm86",
+  "hidden_size": 4096,
+  "intermediate_size": 12288,
+  "max_m": 2048,
+  "policy": {
+    "1": "A16_V7",
+    "2": "A8_SS",
+    "4": "A8_SS",
+    "8": "A8_SS",
+    "16": "A8_TS",
+    "32": "A8_TS",
+    "64": "A8_TS",
+    "96": "A8_SS",
+    "128": "A8_LS",
+    "192": "A8_TT",
+    "256": "A8_LL"
+  },
+  "fallback": "A8_TT",
+  "evidence": {
+    "1": {
+      "proposed": "A16_V7",
+      "selected": "A16_V7",
+      "dense": {
+        "mode": "DENSE",
+        "m": 1,
+        "method": "A16_V7",
+        "median_us": 180.42880296707153,
+        "phase_cv_percent": 0.04913656635579645,
+        "baseline": "A16_TRITON",
+        "paired_speedup": 1.0198637768975054,
+        "wins": 4
+      },
+      "paced": {
+        "mode": "PACED",
+        "m": 1,
+        "method": "A16_V7",
+        "median_us": 180.58240413665771,
+        "phase_cv_percent": 0.04702466996125413,
+        "baseline": "A16_TRITON",
+        "paired_speedup": 1.0195634007387953,
+        "wins": 4
+      }
+    },
+    "2": {
+      "proposed": "A8_SS",
+      "selected": "A8_SS",
+      "dense": {
+        "mode": "DENSE",
+        "m": 2,
+        "method": "A8_SS",
+        "median_us": 254.310405254364,
+        "phase_cv_percent": 0.04930572343100949,
+        "baseline": "A8_TT",
+        "paired_speedup": 1.151940232006787,
+        "wins": 4
+      },
+      "paced": {
+        "mode": "PACED",
+        "m": 2,
+        "method": "A8_SS",
+        "median_us": 254.310405254364,
+        "phase_cv_percent": 0.04501882339086628,
+        "baseline": "A8_TT",
+        "paired_speedup": 1.1558284387764395,
+        "wins": 4
+      }
+    },
+    "4": {
+      "proposed": "A8_SS",
+      "selected": "A8_SS",
+      "dense": {
+        "mode": "DENSE",
+        "m": 4,
+        "method": "A8_SS",
+        "median_us": 261.6320073604584,
+        "phase_cv_percent": 0.4138315650251936,
+        "baseline": "A8_TT",
+        "paired_speedup": 1.121526962581052,
+        "wins": 4
+      },
+      "paced": {
+        "mode": "PACED",
+        "m": 4,
+        "method": "A8_SS",
+        "median_us": 262.55359649658203,
+        "phase_cv_percent": 0.8589715826695778,
+        "baseline": "A8_TT",
+        "paired_speedup": 1.1133431313790791,
+        "wins": 4
+      }
+    },
+    "8": {
+      "proposed": "A8_SS",
+      "selected": "A8_SS",
+      "dense": {
+        "mode": "DENSE",
+        "m": 8,
+        "method": "A8_SS",
+        "median_us": 256.6143989562988,
+        "phase_cv_percent": 0.05643353298662481,
+        "baseline": "A8_TT",
+        "paired_speedup": 1.1189620720245528,
+        "wins": 4
+      },
+      "paced": {
+        "mode": "PACED",
+        "m": 8,
+        "method": "A8_SS",
+        "median_us": 256.81920051574707,
+        "phase_cv_percent": 0.7344432858034842,
+        "baseline": "A8_TT",
+        "paired_speedup": 1.1291865883236731,
+        "wins": 4
+      }
+    },
+    "16": {
+      "proposed": "A8_TS",
+      "selected": "A8_TS",
+      "dense": {
+        "mode": "DENSE",
+        "m": 16,
+        "method": "A8_TS",
+        "median_us": 268.33919286727905,
+        "phase_cv_percent": 0.6600577201316168,
+        "baseline": "A8_TT",
+        "paired_speedup": 1.071360442169453,
+        "wins": 4
+      },
+      "paced": {
+        "mode": "PACED",
+        "m": 16,
+        "method": "A8_TS",
+        "median_us": 268.3903932571411,
+        "phase_cv_percent": 0.658946251243607,
+        "baseline": "A8_TT",
+        "paired_speedup": 1.0709247742970645,
+        "wins": 4
+      }
+    },
+    "32": {
+      "proposed": "A8_TS",
+      "selected": "A8_TS",
+      "dense": {
+        "mode": "DENSE",
+        "m": 32,
+        "method": "A8_TS",
+        "median_us": 259.6351981163025,
+        "phase_cv_percent": 0.327509239339462,
+        "baseline": "A8_TT",
+        "paired_speedup": 1.0680342597336514,
+        "wins": 4
+      },
+      "paced": {
+        "mode": "PACED",
+        "m": 32,
+        "method": "A8_TS",
+        "median_us": 262.4512016773224,
+        "phase_cv_percent": 0.5725479994305263,
+        "baseline": "A8_TT",
+        "paired_speedup": 1.0673193239596792,
+        "wins": 4
+      }
+    },
+    "64": {
+      "proposed": "A8_TS",
+      "selected": "A8_TS",
+      "dense": {
+        "mode": "DENSE",
+        "m": 64,
+        "method": "A8_TS",
+        "median_us": 274.68799352645874,
+        "phase_cv_percent": 0.3237429884727353,
+        "baseline": "A8_TT",
+        "paired_speedup": 1.051956462082628,
+        "wins": 4
+      },
+      "paced": {
+        "mode": "PACED",
+        "m": 64,
+        "method": "A8_TS",
+        "median_us": 273.7663924694061,
+        "phase_cv_percent": 0.3201282581010699,
+        "baseline": "A8_TT",
+        "paired_speedup": 1.0491941054838496,
+        "wins": 4
+      }
+    },
+    "96": {
+      "proposed": "A8_SS",
+      "selected": "A8_SS",
+      "dense": {
+        "mode": "DENSE",
+        "m": 96,
+        "method": "A8_SS",
+        "median_us": 327.8335928916931,
+        "phase_cv_percent": 0.058427325956705564,
+        "baseline": "A8_TT",
+        "paired_speedup": 1.0682147210791424,
+        "wins": 4
+      },
+      "paced": {
+        "mode": "PACED",
+        "m": 96,
+        "method": "A8_SS",
+        "median_us": 327.67999172210693,
+        "phase_cv_percent": 0.04686803492714357,
+        "baseline": "A8_TT",
+        "paired_speedup": 1.0646977966437596,
+        "wins": 4
+      }
+    },
+    "128": {
+      "proposed": "A8_LS",
+      "selected": "A8_LS",
+      "dense": {
+        "mode": "DENSE",
+        "m": 128,
+        "method": "A8_LS",
+        "median_us": 355.32800555229187,
+        "phase_cv_percent": 0.0944454330548237,
+        "baseline": "A8_TT",
+        "paired_speedup": 1.0596060452403466,
+        "wins": 4
+      },
+      "paced": {
+        "mode": "PACED",
+        "m": 128,
+        "method": "A8_LS",
+        "median_us": 355.2768051624298,
+        "phase_cv_percent": 0.07892040276472402,
+        "baseline": "A8_TT",
+        "paired_speedup": 1.0539066641743964,
+        "wins": 4
+      }
+    },
+    "192": {
+      "proposed": "A8_SS",
+      "selected": "A8_TT",
+      "dense": {
+        "mode": "DENSE",
+        "m": 192,
+        "method": "A8_SS",
+        "median_us": 686.2335801124573,
+        "phase_cv_percent": 4.008047603800881,
+        "baseline": "A8_TT",
+        "paired_speedup": 0.833823221084806,
+        "wins": 0
+      },
+      "paced": {
+        "mode": "PACED",
+        "m": 192,
+        "method": "A8_SS",
+        "median_us": 535.1424217224121,
+        "phase_cv_percent": 0.01657001745619074,
+        "baseline": "A8_TT",
+        "paired_speedup": 1.0483160321668041,
+        "wins": 4
+      }
+    },
+    "256": {
+      "proposed": "A8_LL",
+      "selected": "A8_LL",
+      "dense": {
+        "mode": "DENSE",
+        "m": 256,
+        "method": "A8_LL",
+        "median_us": 620.7488059997559,
+        "phase_cv_percent": 19.00760028398983,
+        "baseline": "A8_TT",
+        "paired_speedup": 1.325965010417078,
+        "wins": 3
+      },
+      "paced": {
+        "mode": "PACED",
+        "m": 256,
+        "method": "A8_LL",
+        "median_us": 620.2880024909973,
+        "phase_cv_percent": 0.013687631671874626,
+        "baseline": "A8_TT",
+        "paired_speedup": 1.077100846804702,
+        "wins": 4
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+batch,round,arm,samples,sm_median_mhz,power_cap_sample_fraction,source
+current,R1,B2,15,1200.0,0.13333333333333333,source_tree/vlm_teaching_lab/perf_lab/kernel01_final_auto_v1/final_report.json
+current,R1,B4,12,1080.0,0.9166666666666666,source_tree/vlm_teaching_lab/perf_lab/kernel01_final_auto_v1/final_report.json
+current,R1,B5,13,1200.0,0.3076923076923077,source_tree/vlm_teaching_lab/perf_lab/kernel01_final_auto_v1/final_report.json
+current,R2,B5,13,1200.0,0.3076923076923077,source_tree/vlm_teaching_lab/perf_lab/kernel01_final_auto_v1/final_report.json
+current,R2,B4,12,1080.0,0.9166666666666666,source_tree/vlm_teaching_lab/perf_lab/kernel01_final_auto_v1/final_report.json
+current,R2,B2,14,1200.0,0.21428571428571427,source_tree/vlm_teaching_lab/perf_lab/kernel01_final_auto_v1/final_report.json
+unlocked_historical,R1,B2,13,1290.0,1.0,source_tree/vlm_teaching_lab/perf_lab/kernel01_final_auto_unlocked/final_report.json
+unlocked_historical,R1,B4,13,1140.0,1.0,source_tree/vlm_teaching_lab/perf_lab/kernel01_final_auto_unlocked/final_report.json
+unlocked_historical,R1,B5,13,1305.0,0.9230769230769231,source_tree/vlm_teaching_lab/perf_lab/kernel01_final_auto_unlocked/final_report.json
+unlocked_historical,R2,B5,12,1290.0,1.0,source_tree/vlm_teaching_lab/perf_lab/kernel01_final_auto_unlocked/final_report.json
+unlocked_historical,R2,B4,14,1140.0,0.9285714285714286,source_tree/vlm_teaching_lab/perf_lab/kernel01_final_auto_unlocked/final_report.json
+unlocked_historical,R2,B2,13,1290.0,1.0,source_tree/vlm_teaching_lab/perf_lab/kernel01_final_auto_unlocked/final_report.json

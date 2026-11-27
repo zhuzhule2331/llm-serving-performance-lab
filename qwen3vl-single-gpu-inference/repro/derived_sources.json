@@ -1,0 +1,136 @@
+{
+  "repro/cuda/cutlass_bridge.cu": {
+    "change": "Original CUDA source, byte-identical.",
+    "new_sha256": "07b2034dd61dd871904d4fd7b17a7d0a624055eddfee3fb038ec995e6993ae2e",
+    "originals": {
+      "source_tree/vlm_teaching_lab/perf_lab/kernel01_05f_fix_8mU7P2/cutlass_bridge.cu": "07b2034dd61dd871904d4fd7b17a7d0a624055eddfee3fb038ec995e6993ae2e"
+    }
+  },
+  "repro/cuda/validated_cutlass_lab.cu": {
+    "change": "Original CUDA source, byte-identical.",
+    "new_sha256": "5dfc8544b66a2c5f646e8cb6ebdade942107d6321a57a17cedcc92a50d0142d5",
+    "originals": {
+      "source_tree/vlm_teaching_lab/perf_lab/kernel01_05f_fix_8mU7P2/validated_cutlass_lab.cu": "5dfc8544b66a2c5f646e8cb6ebdade942107d6321a57a17cedcc92a50d0142d5"
+    }
+  },
+  "repro/cuda/w8_backend.cu": {
+    "change": "Original CUDA source, byte-identical.",
+    "new_sha256": "f3a33a19ffaa90e7e2c4a1306200a35dd8291e49b8122105ac6a4c6c05ef306f",
+    "originals": {
+      "source_tree/vlm_teaching_lab/perf_lab/kernel01_02a_Nqg0ke/w8_backend.cu": "f3a33a19ffaa90e7e2c4a1306200a35dd8291e49b8122105ac6a4c6c05ef306f"
+    }
+  },
+  "repro/cuda/w8_v6.cu": {
+    "change": "Original CUDA source, byte-identical.",
+    "new_sha256": "e8f9ddf7253ccf99ced95ec5c410127e4386773ab12aca3f43065cc1d779f5ea",
+    "originals": {
+      "source_tree/vlm_teaching_lab/perf_lab/kernel01_03c_a_ra6C1k/w8_v6.cu": "e8f9ddf7253ccf99ced95ec5c410127e4386773ab12aca3f43065cc1d779f5ea"
+    }
+  },
+  "repro/cuda/w8_v6b.cu": {
+    "change": "Original CUDA source, byte-identical.",
+    "new_sha256": "78bead2c8e9b57f04be48e31da4f50f5d6ee8e5cd812c5f6f0f19badb7cbf945",
+    "originals": {
+      "source_tree/vlm_teaching_lab/perf_lab/kernel01_03c_b_ha1xtb/w8_v6b.cu": "78bead2c8e9b57f04be48e31da4f50f5d6ee8e5cd812c5f6f0f19badb7cbf945"
+    }
+  },
+  "repro/cuda/w8_v6c.cu": {
+    "change": "Original CUDA source, byte-identical.",
+    "new_sha256": "488695fdaf19028bfe5cd16ad593e0df83e87203a791ebe45e7a3ddfa1d6eb53",
+    "originals": {
+      "source_tree/vlm_teaching_lab/perf_lab/kernel01_03c_c_AZFPdX/w8_v6c.cu": "488695fdaf19028bfe5cd16ad593e0df83e87203a791ebe45e7a3ddfa1d6eb53"
+    }
+  },
+  "repro/cuda/w8_v6d.cu": {
+    "change": "Original CUDA source, byte-identical.",
+    "new_sha256": "3232d412f2bbcbf9b928949ff18f7f977fa1781b8f901909c287dd9cf85bb427",
+    "originals": {
+      "source_tree/vlm_teaching_lab/perf_lab/kernel01_03c_d_ykLdUV/w8_v6d.cu": "3232d412f2bbcbf9b928949ff18f7f977fa1781b8f901909c287dd9cf85bb427"
+    }
+  },
+  "repro/cuda/w8_v6e.cu": {
+    "change": "Original CUDA source, byte-identical.",
+    "new_sha256": "97e84c52e4eb1f176eb8fa24740a417ca0400aa28ad0b5cf8ee992953aad026a",
+    "originals": {
+      "source_tree/vlm_teaching_lab/perf_lab/kernel01_03c_e_e1bID6/w8_v6e.cu": "97e84c52e4eb1f176eb8fa24740a417ca0400aa28ad0b5cf8ee992953aad026a"
+    }
+  },
+  "repro/cuda/w8_v7.cu": {
+    "change": "Original CUDA source, byte-identical.",
+    "new_sha256": "4d30695b687fa2492ff6276671473a8f165b2a1af3f3ba99ff5310a46d218838",
+    "originals": {
+      "source_tree/vlm_teaching_lab/perf_lab/kernel01_07a_OGS7a2/w8_v7.cu": "4d30695b687fa2492ff6276671473a8f165b2a1af3f3ba99ff5310a46d218838"
+    }
+  },
+  "repro/runtime/b2_kernels.py": {
+    "change": "Extract unchanged Triton definitions; drop eager AutoConfig and the checkpoint benchmark imports.",
+    "new_sha256": "34fe8202c20a25fcf7ee9d5293e99b629bc345c13fe5398f933db279738fe5f0",
+    "originals": {
+      "source_tree/vlm_teaching_lab/perf_lab/exp015_dual_path.py": "779c504cc659fb92add667e471a3decbc2d99dd24a49ac7dc6e0e472204d5a7e",
+      "source_tree/vlm_teaching_lab/perf_lab/exp017_w8a8_prefill.py": "322367726b4d0459d38a0f97bb4591b0b3b7e9a006ff88b233a74e2de508b770"
+    }
+  },
+  "repro/runtime/dynamic.py": {
+    "change": "Expose unchanged B2 kernel call sequence as a model-free projection.",
+    "new_sha256": "d4374f0d775dbecb34271467d3132347bb2d93e59c87db7811db961718fafe5d",
+    "originals": {
+      "source_tree/vlm_teaching_lab/perf_lab/kernel01_09c1_dynamic_quiet_ZNSOv0/mlp_w8_pilot/__init__.py": "0579d1784cad8c79534343d07be658a292e74e368749f84491d9edfb92294183"
+    }
+  },
+  "repro/runtime/dynamic_gemm.py": {
+    "change": "Generated E5J Triton source, byte-identical.",
+    "new_sha256": "377bccad52bc6058cf8fbbc8e4f7bd256931f50e53705cedaedbaf31eedfdab8",
+    "originals": {
+      "source_tree/vlm_teaching_lab/perf_lab/kernel01_09c1_dynamic_quiet_ZNSOv0/mlp_w8_pilot/e5j_generated_kernels.py": "377bccad52bc6058cf8fbbc8e4f7bd256931f50e53705cedaedbaf31eedfdab8"
+    }
+  },
+  "repro/runtime/hybrid_adapter.py": {
+    "change": "Package-relative imports; preserve vLLM MLP adapter.",
+    "new_sha256": "3257e0b230954bde93c83c1327d297f1907d743dd3dfe62ea6f1590513ea977d",
+    "originals": {
+      "source_tree/vlm_teaching_lab/perf_lab/kernel01_09b2_vKRF0Z/hybrid_adapter.py": "cbad47a680f7bfbc2ac50272efd1893d615a54ee56baae8c2cad14185c417a76"
+    }
+  },
+  "repro/runtime/hybrid_entry.py": {
+    "change": "Select B4/B5 policy by process configuration; graph audit hook remains in historical snapshot.",
+    "new_sha256": "d12bb287a9dec9e840de48593ba6ea6e3a909557ec47ee70ba583213e6d0f1f1",
+    "originals": {
+      "source_tree/vlm_teaching_lab/perf_lab/kernel01_09b2_vKRF0Z/hybrid_entry.py": "794030f6b881335446b2d8cccb76658d39a5faefa6b104dc761a3afd3350c119"
+    }
+  },
+  "repro/runtime/hybrid_ops.py": {
+    "change": "Package imports, lazy native bindings and direct V6C down launch with original chunk/warps=2.",
+    "new_sha256": "c4ada3f37546e0b3d1693bcfa9c06120720a07836f5469cd9f2501c449cf3452",
+    "originals": {
+      "source_tree/vlm_teaching_lab/perf_lab/kernel01_09b2_vKRF0Z/hybrid_ops.py": "c57ecf6aa82e57504be5052f23bcb2705b314e46733425de43509437bd7cd7e2"
+    }
+  },
+  "repro/runtime/policies/b4.json": {
+    "change": "Original dispatch policy, byte-identical.",
+    "new_sha256": "204d0e4b4f82a137c186e63965ac3fef73157696a1126629bc702bd7eebe0548",
+    "originals": {
+      "source_tree/vlm_teaching_lab/perf_lab/kernel01_09b2_vKRF0Z/runtime_policy.json": "204d0e4b4f82a137c186e63965ac3fef73157696a1126629bc702bd7eebe0548"
+    }
+  },
+  "repro/runtime/policies/b5.json": {
+    "change": "Original dispatch policy, byte-identical.",
+    "new_sha256": "e673b7dd1a46cdc15d07c9a6bbe3d9445fea2ceb32e881222267d01fccd6a432",
+    "originals": {
+      "source_tree/vlm_teaching_lab/perf_lab/kernel01_09c3_ttBf3t/overlay_B5/runtime_policy.json": "e673b7dd1a46cdc15d07c9a6bbe3d9445fea2ceb32e881222267d01fccd6a432"
+    }
+  },
+  "repro/runtime/strict_activation.py": {
+    "change": "Strict SwiGLU and fake definition, byte-identical.",
+    "new_sha256": "3adb93de28e95c0e05588897ad37c047aed305cd1965df9d234d89d99844a1c6",
+    "originals": {
+      "source_tree/vlm_teaching_lab/perf_lab/kernel01_09b2_vKRF0Z/strict_activation.py": "3adb93de28e95c0e05588897ad37c047aed305cd1965df9d234d89d99844a1c6"
+    }
+  },
+  "repro/runtime/w8a8.py": {
+    "change": "Extract unchanged W8A8 kernels/wrappers; remove global probing, model loading and eager ctypes.",
+    "new_sha256": "786c7d292796bc04a917a5cd32e3cced7a87ad9969fa15a82f332c26a418f3b2",
+    "originals": {
+      "source_tree/vlm_teaching_lab/perf_lab/kernel01_09b2_vKRF0Z/w8a8_common.py": "18a72d644a4c772f804f2a20b36189f82aa00a708b28f4b8034a5ee8c02cc911"
+    }
+  }
+}

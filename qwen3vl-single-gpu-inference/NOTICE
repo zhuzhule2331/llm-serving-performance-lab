@@ -1,0 +1,45 @@
+NOTICE — license, third-party terms, and provenance boundaries
+
+## Project license
+
+The author's original code and materials are provided under the
+Non-Commercial Research and Portfolio License (LicenseRef-NC-Research-1.0).
+They may be used for non-commercial learning, academic research, technical
+discussion, and portfolio demonstration. Commercial use requires prior written
+authorization from the copyright holder.
+
+This project license applies only to original project materials. It does not
+relicense, replace, or add commercial restrictions to third-party components,
+models, or datasets.
+
+## Third-party dependencies
+
+Observed historical environment; exact commits/wheels remain UNKNOWN unless
+stated:
+
+- vLLM 0.28.0 — Apache License 2.0
+- PyTorch 2.13.0+cu129 — BSD-3-Clause
+- Triton 3.7.1 — MIT License
+- CUTLASS — BSD-3-Clause; `python/CuTeDSL` has a separate NVIDIA EULA;
+  CUTLASS headers are an external build dependency and are not vendored here
+- Qwen3-VL-8B-Instruct — model card lists Apache-2.0; model weights/tokenizer
+  are not redistributed here
+- ChartQA — repository/dataset card lists GPL-3.0; no source images, full
+  questions, or full dataset is redistributed; only aggregate quality counts
+  and summary tables are included where stated
+- OmniDocBench — code Apache-2.0; dataset is research-only/non-commercial;
+  no images or full documents are redistributed
+- Matplotlib — BSD-compatible; only rendering metadata is embedded in PNGs
+
+No upstream Qwen, vLLM, PyTorch, Triton, or CUTLASS source tree is vendored.
+Some files under `integration/` and `benchmarks/` import or adapt public APIs;
+their inclusion does not grant a license to the upstream projects. Files marked
+`redacted` in `results/source_manifest.json` retain both archive and candidate
+hashes.
+
+## Historical results
+
+Historical benchmark results are for research and reference only. They are
+not production performance guarantees and are tied to the recorded environment.
+See `THIRD_PARTY_LICENSES.md`, `dependency_versions.md`, and
+`docs/license_review.md` for the version/notice boundaries.

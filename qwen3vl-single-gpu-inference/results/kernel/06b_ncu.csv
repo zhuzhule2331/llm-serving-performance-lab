@@ -1,0 +1,9 @@
+kernel,dram_gb_s,duration_us,l2_hit_pct,occupancy_pct,long_scoreboard_per_issue,math_pipe_throttle_per_issue,source
+DOWN_TRITON,807.688866,62.944,7.694807,51.988389,10.330508,0.176576,source_tree/vlm_teaching_lab/perf_lab/kernel01_06b_tPlyh6/reports/DOWN_TRITON_raw.csv
+DOWN_V6C_W2,794.68002,63.904,4.415021,53.416182,16.81381,0.091539,source_tree/vlm_teaching_lab/perf_lab/kernel01_06b_tPlyh6/reports/DOWN_V6C_W2_raw.csv
+DOWN_V6D_BEST,813.859559,62.432,4.445199,91.577752,26.543218,0.189506,source_tree/vlm_teaching_lab/perf_lab/kernel01_06b_tPlyh6/reports/DOWN_V6D_BEST_raw.csv
+DOWN_V6E_M2,827.54536,61.376,4.433587,91.852059,25.536453,0.319242,source_tree/vlm_teaching_lab/perf_lab/kernel01_06b_tPlyh6/reports/DOWN_V6E_M2_raw.csv
+GATE_UP_TRITON,844.268019,119.872,3.925894,48.060665,10.990348,0.082609,source_tree/vlm_teaching_lab/perf_lab/kernel01_06b_tPlyh6/reports/GATE_UP_TRITON_raw.csv
+GATE_UP_V6C_W2,855.275284,118.336,1.637927,63.231348,18.577578,0.093811,source_tree/vlm_teaching_lab/perf_lab/kernel01_06b_tPlyh6/reports/GATE_UP_V6C_W2_raw.csv
+GATE_UP_V6D_BEST,852.726881,118.688,2.734946,60.487056,15.295758,0.146114,source_tree/vlm_teaching_lab/perf_lab/kernel01_06b_tPlyh6/reports/GATE_UP_V6D_BEST_raw.csv
+GATE_UP_V6E_M2,853.48448,118.56,2.701352,60.41304,14.816658,0.261475,source_tree/vlm_teaching_lab/perf_lab/kernel01_06b_tPlyh6/reports/GATE_UP_V6E_M2_raw.csv

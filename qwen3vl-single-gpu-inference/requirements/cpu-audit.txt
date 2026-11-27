@@ -1,0 +1,2 @@
+# No third-party packages are required for the CPU audit on Python 3.11+.
+# The audit uses only the standard library.
