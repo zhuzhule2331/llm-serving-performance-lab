@@ -1,0 +1,10 @@
+{
+  "upstream_pr": 43272,
+  "original": "<SERVER_PATH_REDACTED>",
+  "original_sha256": "3b3c63a22018b4bb2a415f1ed3d8faa4c331bf41775af71bb366c448ece4cce3",
+  "config_source_sha256": "fb07f95658ae0ee6e6c16c0f36e90f9179e8761221a45d4bf1aebe8bcf63cdcb",
+  "patched_sha256": "1f1bb3ee029baa38941306ffb8b7733f0a65c781bc2bd743514f5e00bc8b1cec",
+  "hook_sha256": "8bbd9b7e29670cdde31a9298bad83ce4cadc7711fd9bf8df8734e4a91b51231f",
+  "scope": "PP children only; no installed source modification",
+  "public_note": "Sanitized public contract; absolute server paths replaced. Original hash/metadata retained above."
+}

@@ -1,0 +1,6 @@
+task,gpu_count,peak_kind,peak_gpu0_mib,peak_gpu1_mib,memory_samples_gpu0,memory_samples_gpu1
+TP2_G16,2,"sampled maxima, not exact peaks",20707,21431,15,15
+TP2_W8_LOCAL_G16,2,"sampled maxima, not exact peaks",24177,24212,9,9
+TP1_W8_G16,1,"sampled maxima, not exact peaks",21265,621,15,15
+DP2_W8_RR_G16,2,"sampled maxima, not exact peaks",21019,21626,16,16
+PP2_G16,2,"sampled maxima, not exact peaks",20121,19961,19,19

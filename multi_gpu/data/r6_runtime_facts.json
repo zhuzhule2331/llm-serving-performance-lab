@@ -1,0 +1,146 @@
+{
+  "archive": {
+    "file": "mg04_real_r6_20261201_133958_MuD9Fd.tar.gz",
+    "sha256": "b84dc5e41ffa022a19e13f2410340a4855b2a0d5dad7b0e27e755bb23cae6fef",
+    "size_bytes": 994254,
+    "artifact_sha256_lines": 236,
+    "artifact_checks_passed": 236,
+    "artifact_checks_failed": 0
+  },
+  "supplement": {
+    "file": "MG04_R7_release_private_evidence_supplement.zip",
+    "sha256": "799e83a35435e4ad6bed3f618b0d90f1667dc934beb54fc38278efe3ee04753d",
+    "files": 20,
+    "sha256sums_checked": 18
+  },
+  "tasks": {
+    "total": 12,
+    "pass": 11,
+    "skipped": 1,
+    "source": "tasks.csv"
+  },
+  "pure_w8_g16": {
+    "baseline": "TP2_G16",
+    "candidate": "TP2_W8_LOCAL_G16",
+    "C8": {
+      "baseline": 230.19645175918893,
+      "candidate": 302.6170229071746
+    },
+    "C16": {
+      "baseline": 322.909110606394,
+      "candidate": 393.5454152207491
+    },
+    "gate_pass": 18,
+    "gate_total": 20,
+    "failed_cases": [
+      {
+        "workload": "image",
+        "concurrency": 16
+      },
+      {
+        "workload": "text",
+        "concurrency": 2
+      }
+    ]
+  },
+  "memory_kv": [
+    {
+      "config": "TP1_BF16",
+      "model_load_gib_per_rank": "16.65",
+      "logical_kv_tokens": "8240",
+      "scope": "single replica; R5 record only",
+      "provenance": "H: R5 record; no R6 raw log",
+      "source_log": "",
+      "source_line_load": "",
+      "source_line_kv": "",
+      "log_sha256": ""
+    },
+    {
+      "config": "TP2_BF16_G16",
+      "model_load_gib_per_rank": "8.49",
+      "logical_kv_tokens": 142384,
+      "scope": "per-rank; TP2 two-worker",
+      "provenance": "A: R6 server logs",
+      "source_log": "TP2_G16/server0.log",
+      "source_line_load": 210,
+      "source_line_kv": 217,
+      "log_sha256": "3477a5e68599caa8f602e892ea84981cb8c4b2688fd44e243735c05797ed0d8e"
+    },
+    {
+      "config": "TP2_W8_G16",
+      "model_load_gib_per_rank": "5.96",
+      "logical_kv_tokens": 179232,
+      "scope": "per-rank; TP2 two-worker",
+      "provenance": "A: R6 server logs",
+      "source_log": "TP2_W8_LOCAL_G16/server0.log",
+      "source_line_load": 1565,
+      "source_line_kv": 1716,
+      "log_sha256": "3c9cbf438a6c62bfdb65b05387cafb48efd015fa4759e8720af715b9250a0918"
+    },
+    {
+      "config": "TP2_W8_NO_G16",
+      "model_load_gib_per_rank": "5.96",
+      "logical_kv_tokens": 179232,
+      "scope": "per-rank; TP2 two-worker",
+      "provenance": "A: R6 server logs",
+      "source_log": "TP2_W8_LOCAL/server0.log",
+      "source_line_load": 1565,
+      "source_line_kv": 1716,
+      "log_sha256": "422d5d36145496c8e6fb5d7aca4bfaaa6f2c15b207ae5abf2b194eb093aff85f"
+    },
+    {
+      "config": "TP1_W8_G16",
+      "model_load_gib_per_rank": "11.59",
+      "logical_kv_tokens": 45072,
+      "scope": "single replica",
+      "provenance": "A: R6 server logs",
+      "source_log": "TP1_W8_G16/server0.log",
+      "source_line_load": 197,
+      "source_line_kv": 274,
+      "log_sha256": "45a821ae71ca06dff0abb9ca9f709d4003891ccf77994fbf0332bdf7de34dc0d"
+    },
+    {
+      "config": "DP2_W8_RR_G16",
+      "model_load_gib_per_rank": "11.59",
+      "logical_kv_tokens": 45072,
+      "scope": "two independent replicas; per-replica KV",
+      "provenance": "A: R6 server logs",
+      "source_log": "DP2_W8_RR_G16/server0.log;DP2_W8_RR_G16/server1.log",
+      "source_line_load": 197,
+      "source_line_kv": 274,
+      "log_sha256": "14ce1901c8ffa6459ce5d8d6c3692989c54a2bff5832643fe1a07ad2590c7344;cf6b6c46e8fcf38b113eadacd598da8872d489253f5d9630edfe52a225ad3d15"
+    },
+    {
+      "config": "PP2_G16",
+      "model_load_gib_per_rank": "9.02",
+      "logical_kv_tokens": 128432,
+      "scope": "per PP worker; two workers",
+      "provenance": "A: R6 server logs",
+      "source_log": "PP2_G16/server0.log",
+      "source_line_load": 209,
+      "source_line_kv": 214,
+      "log_sha256": "58519e66c7db4ce10179f9ff7d2e13263236d535cdfacb4e89935603406fc697"
+    }
+  ],
+  "w8": {
+    "plugin_sha256": "8efa2e59c52bc681456a730da27b732da4a35644ed6f6ba65a6390cfe6359727",
+    "kernel_sha256": "377bccad52bc6058cf8fbbc8e4f7bd256931f50e53705cedaedbaf31eedfdab8",
+    "quantized_projections_per_rank": 72,
+    "quantized_log_lines": 144,
+    "released_log_lines": 144,
+    "boot_markers": 5
+  },
+  "quality": {
+    "PP2_BASE": 58,
+    "TP2_G16": 59,
+    "TP2_W8_LOCAL": 57,
+    "TP2_W8_LOCAL_G16": 57,
+    "TP1_W8_G16": 57,
+    "DP2_W8_COST": 57,
+    "DP2_W8_RR_G16": 57,
+    "DP2_W8_COST_G16": 57,
+    "PP2_B1024": 58,
+    "PP2_B4096": 58,
+    "PP2_G16": 58
+  }
+}

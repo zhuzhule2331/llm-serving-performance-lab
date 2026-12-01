@@ -1,0 +1,1075 @@
+# HISTORICAL R6 REFERENCE ONLY — NOT A RUNNABLE PUBLIC SERVER.
+# Original R6 mg04_supervisor.py SHA256 b9c66934eefb67e22bb8825169ed1f891fc84e2a0e7c342758f882e0c0bc7528.
+# Public copy: provenance header added; line endings normalized and one trailing-space line trimmed.
+# It requires a private server layout, vLLM, two GPUs, and a frozen corpus not included here.
+#!/usr/bin/env python3
+"""MG04 R6: incremental PP architecture fix, graph sizes and cost-aware replica routing; pinned R5 baselines."""
+import ast, threading, shutil, base64, concurrent.futures as cf, csv, fcntl, hashlib, io, json, math, os, re, signal, socket, statistics as st, subprocess as sp, sys, tarfile, time, traceback, urllib.request
+from pathlib import Path
+from collections import Counter
+
+# Do not rerun R5 successful controls. All new cases use its exact frozen requests.
+PLAN=[('PP2_BASE','0,1',1,2,2048,False,False),
+ ('TP2_G16','0,1',2,1,2048,False,False),
+ ('TP2_W8_LOCAL','0,1',2,1,2048,False,False),
+ ('TP2_W8_LOCAL_G16','0,1',2,1,2048,False,False),
+ ('TP1_W8_G16','0',1,1,2048,False,False),
+ ('DP2_W8_COST','0,1',1,1,2048,False,False),
+ ('DP2_W8_RR_G16','0,1',1,1,2048,False,False),
+ ('DP2_W8_COST_G16','0,1',1,1,2048,False,False),
+ ('PP2_B1024','0,1',1,2,1024,False,False),
+ ('PP2_B4096','0,1',1,2,4096,False,False),
+ ('PP2_G16','0,1',1,2,2048,False,False),
+ ('PP2_EAGER','0,1',1,2,2048,True,False)]
+PP_MB={}
+TP_W8_NAMES={'TP2_W8_LOCAL','TP2_W8_LOCAL_G16'}
+W8_NAMES={'TP1_W8_G16','DP2_W8_COST','DP2_W8_RR_G16','DP2_W8_COST_G16'}|TP_W8_NAMES
+REPLICA_NAMES={'DP2_W8_COST','DP2_W8_RR_G16','DP2_W8_COST_G16'}
+COST_NAMES={'DP2_W8_COST','DP2_W8_COST_G16'}
+R5_SHA='815933fba975ca70cf8ab2f37890eb34b3e3eb09b67f272475de4456ecfd676a'
+R5_SOURCE_SHA='a06b645010b5fbd1e29dcbe8bac8f6c250e7a738d29fb3fe644b0687baa325c8'
+R5_TASKS=('TP1_BF16','TP1_W8','TP2_BF16','TP2_SHM_RING','DP2_NATIVE','DP2_REPLICA_BF16','DP2_REPLICA_W8')
+ROUTE_COST={}
+LOADS=('text','long','image','mixed'); CONCS=(1,2,4,8,16); N=16; REPEATS=2; OUTPUT=32; ALIAS='mg04-local'
+HIST_REL='llm/vlm_teaching_lab/perf_lab/joint01b_quality_workspace/w8_pair_20261124_142814_2699575/dynamic/server/launch.json'
+HIST_SHA='874394d8944f75362dcf57b32f6335da6a63bffd75bfd7ee8faf377b9dc58b21'
+PLUGIN_SHA='686b7e5b94c75658603da5b04d48f0193f330bb95334c07fb733be46163f004b'
+GRAPH={'mode':0,'cudagraph_mode':'FULL_DECODE_ONLY','cudagraph_capture_sizes':[1,2,4]}
+def graph_for(name,eager=False):
+    if eager:return {'mode':0,'cudagraph_mode':'NONE'}
+    return dict(GRAPH,cudagraph_capture_sizes=[1,2,4,8,16]) if name.endswith('_G16') else dict(GRAPH)
+
+# Sparse telemetry is deliberately outside the inference timing protocol.
+TELEMETRY_POLICY=dict(interval_s=30,hot_interval_s=15,hot_c=88,stop_c=92,
+                      max_temp_age_s=75,hot_max_temp_age_s=40,core_timeout_s=12,
+                      temp_timeout_s=10,admission_temp_c=[55,78])
+class Stop(Exception):pass
+class Skip(Exception):pass
+class Safety(Stop):pass
+class ResourceWait(Exception):pass
+
+def atomic(p,s):
+    q=p.with_name(p.name+'.tmp');q.write_text(s);q.replace(p)
+def js(p,x):atomic(p,json.dumps(x,ensure_ascii=False,indent=2)+'\n')
+def csvwrite(p,rows):
+    if not rows:return
+    q=p.with_name(p.name+'.tmp')
+    with q.open('w',newline='') as f:
+        w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
+    q.replace(p)
+def digest(p):
+    with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
+def log(*a):print(time.strftime('%F %T'),*a,flush=True)
+def api(port,path,data=None,timeout=90):
+    req=urllib.request.Request(f'http://127.0.0.1:{port}{path}',data=None if data is None else json.dumps(data).encode(),headers={'Content-Type':'application/json'})
+    # Never send local test requests through an inherited HTTP proxy.
+    return urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req,timeout=timeout)
+def obj(port,path,data=None,timeout=90):
+    with api(port,path,data,timeout) as f:return json.load(f)
+def request(port,messages,stream=False):
+    body=dict(model=ALIAS,messages=messages,temperature=0,top_p=1,max_tokens=OUTPUT if stream else 8,stream=stream)
+    if not stream:return obj(port,'/v1/chat/completions',body)['choices'][0]['message']['content'] or ''
+    body.update(ignore_eos=True,stream_options={'include_usage':True})
+    t0=time.perf_counter();first=last=None;usage=None;finish=None;done=False;chunks=0
+    with api(port,'/v1/chat/completions',body) as f:
+        for raw in f:
+            if not raw.startswith(b'data:'):continue
+            s=raw[5:].strip()
+            if s==b'[DONE]':done=True;break
+            x=json.loads(s)
+            if x.get('error'):raise RuntimeError(str(x['error']))
+            if x.get('usage'):usage=x['usage']
+            for c in x.get('choices',[]):
+                if c.get('finish_reason'):finish=c['finish_reason']
+                delta=c.get('delta',{})
+                if delta.get('content') or delta.get('reasoning_content') or delta.get('reasoning'):
+                    t=time.perf_counter();first=t if first is None else first;last=t;chunks+=1
+    end=time.perf_counter()
+    if not (done and usage and first is not None and int(usage['completion_tokens'])==OUTPUT and finish=='length'):
+        raise RuntimeError(f'INCOMPLETE_SSE done={done} usage={usage} finish={finish} chunks={chunks}')
+    return dict(prompt_tokens=int(usage['prompt_tokens']),output_tokens=int(usage['completion_tokens']),ttft_ms=(first-t0)*1000,tpot_ms=(last-first)*1000/(OUTPUT-1),e2e_ms=(end-t0)*1000,chunks=chunks)
+
+# Real-corpus loader. No synthetic fallback, no network.
+DATA=None
+CHART_SHA='1d6f0a58c6a320d535f477ad668627dde37a6e34cc1d12c1ea14286ac6e043f0'
+FROZEN_SHA='d79a0609970c94a35ad89c83ed8b8a10f8ed8845fa724a2d36975c27b169bb42'
+
+def objects(x):
+    if isinstance(x,dict):
+        yield x
+        for v in x.values():yield from objects(v)
+    elif isinstance(x,list):
+        for v in x:yield from objects(v)
+
+def strings(x):
+    if isinstance(x,str):yield x
+    elif isinstance(x,dict):
+        for v in x.values():yield from strings(v)
+    elif isinstance(x,list):
+        for v in x:yield from strings(v)
+
+HIST_REQUESTS_SHA='cd61421c8692a2161e1aa0c89b85f887a72e95ba0947f20f43cb815a9dfbb0c1'
+
+def verify_stdlib_queue():
+    import queue, sysconfig
+    actual=Path(queue.__file__).resolve()
+    expected=(Path(sysconfig.get_path('stdlib'))/'queue.py').resolve()
+    if actual!=expected:raise RuntimeError(f'STDLIB_QUEUE_SHADOWED {actual} expected={expected}')
+    q=queue.Queue();q.put('ok');assert q.get_nowait()=='ok'
+    with cf.ThreadPoolExecutor(max_workers=1) as pool:assert pool.submit(lambda:7).result()==7
+    return str(actual)
+
+def frozen_split(home,rows,frozen,report):
+    x=json.loads(frozen.read_text()) if frozen else None
+    all_ids=set(v for v in strings(x) if v in rows)
+    ref=(home/HIST_REL).parent.parent/'requests.jsonl'
+    ids=[];warm=[];method=None
+    try:
+        assert digest(ref)==HIST_REQUESTS_SHA,'REFERENCE_REQUESTS_HASH'
+        a=[json.loads(l) for l in ref.read_text().splitlines() if l.strip()]
+        assert len(a)==68 and len({r['id'] for r in a})==68,'REFERENCE_COUNT'
+        assert all(r['id'] in rows and r['image_sha256']==rows[r['id']]['image_sha256'] for r in a),'REFERENCE_IMAGE_IDENTITY'
+        warm=[r['id'] for r in a if r.get('split')=='warmup']
+        formal=[r for r in a if r.get('split')!='warmup']
+        labels={r.get('split') for r in formal}
+        assert len(warm)==4 and len(formal)==64 and len(labels)==1 and None not in labels and '' not in labels,'REFERENCE_SPLIT'
+        ids=[r['id'] for r in formal]
+        assert x is None or all_ids==set(ids+warm),'REFERENCE_FROZEN_ID_MISMATCH'
+        method='pinned_dynamic_requests_split';report['historical_split_labels']=sorted(labels|{'warmup'})
+        report['historical_requests_path']=str(ref);report['historical_requests_sha256']=HIST_REQUESTS_SHA
+    except Exception as e:
+        report['errors'].append('QUALITY_REFERENCE '+repr(e));ids=[];warm=[]
+        if x is not None:
+            # Accept only an unambiguous explicit warmup/formal partition, never positional slicing.
+            groups={}
+            def walk(v,path=()):
+                if isinstance(v,dict):
+                    label=v.get('split')
+                    if isinstance(label,str) and v.get('id') in rows:groups.setdefault('record:'+label,[]).append(v['id'])
+                    for k,w in v.items():walk(w,path+(str(k),))
+                elif isinstance(v,list):
+                    matches=list(dict.fromkeys(a for a in strings(v) if a in rows))
+                    if path and matches:groups['field:'+path[-1]]=matches
+                    for w in v:walk(w,path)
+            walk(x)
+            groups={k:list(dict.fromkeys(v)) for k,v in groups.items()}
+            wc={tuple(sorted(v)):v for k,v in groups.items() if len(v)==4 and re.search(r'warm',k,re.I)}
+            fc={tuple(sorted(v)):v for k,v in groups.items() if len(v)==64 and re.search(r'measur|formal|eval|quality|test|holdout',k,re.I) and not re.search(r'warm',k,re.I)}
+            pairs=[(f,w) for f in fc.values() for w in wc.values() if not set(f)&set(w) and set(f+w)==all_ids]
+            if len(pairs)==1:ids,warm=pairs[0];method='explicit_frozen_partition'
+            report['frozen_groups']={k:len(v) for k,v in groups.items()}
+    excluded=all_ids|set(ids)|set(warm)
+    report['frozen_ids_seen']=len(all_ids);report['quality_split_method']=method
+    report['quality_ids']=ids;report['historical_warmup_ids']=warm
+    suffix=x.get('prompt_suffix') if isinstance(x,dict) else None
+    if not isinstance(suffix,str):
+        if ids:report['errors'].append('HISTORICAL_PROMPT_SUFFIX_UNVERIFIED')
+        ids=[]
+    return ids,excluded,suffix if isinstance(suffix,str) else '\nAnswer with only the answer.'
+
+def prepare_data(home,model,out):
+    import random
+    rng=random.Random(20261201); report={'errors':[],'text_sources':[]}; data={'text':[],'long':[],'image':[],'mixed':[],'quality':[]}
+    lab=home/'llm/vlm_teaching_lab/perf_lab'; train=home/'llm/MiniCPM/loratrain'
+    chart=Path(os.getenv('MG04_CHART_MANIFEST',str(lab/'exp087e4b_filtered_val_20261122_143139/manifest.json')))
+    try:
+        assert digest(chart)==CHART_SHA,'CHART_MANIFEST_HASH_MISMATCH'
+        rows={r['id']:r for r in objects(json.loads(chart.read_text())) if all(k in r for k in ('id','question','gold','image_path','image_sha256'))}
+        assert len(rows)==1918, f'CHART_ROWS {len(rows)}'
+        frozen=None
+        for p in sorted((lab/'joint01b_quality_workspace').rglob('*.json')):
+            try:
+                if p.stat().st_size<4_000_000 and digest(p)==FROZEN_SHA:frozen=p;break
+            except OSError:continue
+        report['frozen_path']=str(frozen) if frozen else None
+        ids=[];excluded=set();suffix='\nAnswer with only the answer.'
+        try:ids,excluded,suffix=frozen_split(home,rows,frozen,report)
+        except Exception as e:
+            report['errors'].append('QUALITY_SPLIT '+repr(e));report['quality_split_traceback']=traceback.format_exc()
+            if frozen:
+                try:excluded={v for v in strings(json.loads(frozen.read_text())) if v in rows}
+                except Exception:pass
+        report['quality_cohort']='historical_frozen_64' if len(ids)==64 else 'unavailable_historical_quality'
+        def chartrow(r):
+            p=(chart.parent/r['image_path']).resolve();assert p.is_relative_to(chart.parent.resolve()) and p.is_file()
+            assert digest(p)==r['image_sha256'],f'IMAGE_HASH {r["id"]}'
+            from PIL import Image
+            with Image.open(p) as im:
+                assert im.format in ('PNG','JPEG','WEBP') and im.width*im.height<=2_000_000,'IMAGE_SIZE_OR_FORMAT'
+                mime={'PNG':'image/png','JPEG':'image/jpeg','WEBP':'image/webp'}[im.format]
+            return dict(id=r['id'],source='ChartQA',question=r['question'],gold=r['gold'],image=str(p),image_sha256=r['image_sha256'],mime=mime,suffix=suffix)
+        # Performance input loading is independent of historical quality admission.
+        candidates=list(rows);rng.shuffle(candidates)
+        for i in candidates:
+            if i in excluded:continue
+            try:data['image'].append(chartrow(rows[i]))
+            except Exception as e:report['errors'].append(f'image {i}: {e}')
+            if len(data['image'])>=32:break
+        for i in ids:
+            try:data['quality'].append(chartrow(rows[i]))
+            except Exception as e:report['errors'].append(f'quality {i}: {e}')
+        if len(data['quality'])!=64:
+            data['quality']=[];report['quality_cohort']='unavailable_historical_quality';report['errors'].append('QUALITY_COHORT_INCOMPLETE')
+        report['performance_excluded_ids']=sorted(excluded)
+    except Exception as e:report['errors'].append('CHARTQA '+repr(e));report['chart_traceback']=traceback.format_exc()
+    # Existing corpus only. Explicit file paths override auto discovery.
+    short=[];long=[];seen=set()
+    try:
+        report['stdlib_queue']=verify_stdlib_queue()
+        from transformers import AutoTokenizer
+        tok=AutoTokenizer.from_pretrained(str(model),local_files_only=True,trust_remote_code=False)
+        explicit=os.getenv('MG04_TEXT_DATA','').strip()
+        if explicit:paths=[Path(p).expanduser().resolve() for p in explicit.split(os.pathsep) if p]
+        else:
+            paths=[]
+            for root,dirs,files in os.walk(train):
+                dirs[:]=[d for d in dirs if d not in ('runs','.git','__pycache__','.venv-data','checkpoints','models','blobs','logs') and not d.startswith('.venv')]
+                for f in files:
+                    p=Path(root)/f
+                    if (f.endswith('.parquet') and ('ultrachat' in str(p).lower() or f=='train_sft-00002-of-00003-ee46ed25cfae92c6.parquet')) or (f.endswith(('.jsonl','.json')) and re.search(r'train|persona|dialog|text|sft',f,re.I) and not re.search(r'log|result|eval|test|val|preview',f,re.I)):paths.append(p)
+            paths=sorted(set(paths),key=lambda p:(0 if p.suffix=='.parquet' else 1,str(p)))[:40]
+        report['text_candidate_files']=[str(p) for p in paths]
+        def records(p):
+            if p.suffix=='.parquet':
+                import pyarrow.parquet as pq
+                for b in pq.ParquetFile(p).iter_batches(batch_size=64):yield from b.to_pylist()
+            elif p.suffix=='.jsonl':
+                with p.open() as f:
+                    for line in f:
+                        try:yield json.loads(line)
+                        except (ValueError,TypeError):continue
+            elif p.suffix=='.json' and p.stat().st_size<100_000_000:
+                x=json.loads(p.read_text());yield from (r for r in objects(x) if 'messages' in r)
+            else:raise ValueError('UNSUPPORTED_TEXT_FILE')
+        for p in paths:
+            try:
+                count=0;selected=0;local_short=local_long=0
+                for j,r in enumerate(records(p)):
+                    if j>=2500:break
+                    if not isinstance(r,dict):continue
+                    m=r.get('messages');
+                    if not isinstance(m,list):continue
+                    # Remove final answer and any later turns; keep original system/user/history.
+                    if not all(isinstance(x,dict) and x.get('role') in ('system','user','assistant') and isinstance(x.get('content'),str) and x['content'].strip() for x in m):continue
+                    positions=[i for i,x in enumerate(m) if x['role']=='user']
+                    if not positions:continue
+                    m=[{'role':x['role'],'content':x['content']} for x in m[:positions[-1]+1]]
+                    if len(json.dumps(m,ensure_ascii=False))>100_000:continue
+                    key=hashlib.sha256(json.dumps(m,ensure_ascii=False,sort_keys=True).encode()).hexdigest()
+                    if key in seen:continue
+                    seen.add(key);count+=1
+                    try:
+                        enc=tok.apply_chat_template(m,tokenize=True,add_generation_prompt=True)
+                        ids=enc['input_ids'] if isinstance(enc,dict) or hasattr(enc,'keys') else enc
+                        if len(ids) and isinstance(ids[0],list):
+                            assert len(ids)==1;ids=ids[0]
+                        n=len(ids)
+                    except Exception as e:
+                        if len(report['errors'])<100:report['errors'].append(f'TEXT_ROW {p}:{j} {e!r}')
+                        continue
+                    row=dict(id='text_'+key[:24],source=str(p),source_row=j,origin=str(r.get('origin','unrecorded')),messages=m,estimated_prompt_tokens=n)
+                    bucket=short if 16<=n<=512 else long if 768<=n<=3500 else None
+                    if bucket is short and local_short<48:short.append(row);selected+=1;local_short+=1
+                    elif bucket is long and local_long<48:long.append(row);selected+=1;local_long+=1
+                    if local_short>=48 and local_long>=48:break
+                report['text_sources'].append(dict(path=str(p),parsed=count,selected=selected))
+            except Exception as e:report['errors'].append(f'TEXT {p}: {e!r}')
+            # Preserve opportunity to include Tianbao files even if UltraChat filled buckets.
+        rng.shuffle(short);rng.shuffle(long)
+        # Prefer source diversity where possible, then deterministic filling.
+        def pick(rows,n):
+            groups={}
+            for r in rows:groups.setdefault(r['source'],[]).append(r)
+            result=[]
+            while groups and len(result)<n:
+                for k in list(groups):
+                    result.append(groups[k].pop());
+                    if not groups[k]:del groups[k]
+                    if len(result)==n:break
+            return result
+        # All inputs remain original messages. No artificial padding.
+        data['text']=pick(short,32)
+        data['long']=pick(long,32)
+    except Exception as e:report['errors'].append('TEXT_PREP '+repr(e));report['text_traceback']=traceback.format_exc()
+    if len(data['text'])<32:data['text']=[]
+    if len(data['image'])<32:data['image']=[]
+    if len(data['long'])<32:data['long']=[]
+    mix=[k for k in ('text','image','long','image') if data[k]]
+    if len(set(mix))>=2:
+        data['mixed']=[data[mix[i%len(mix)]][i] for i in range(32)]
+    report['mixed_recipe']=mix if data['mixed'] else []
+    report['counts']={k:len(v) for k,v in data.items()};report['available_loads']=[k for k in LOADS if len(data.get(k,[]))>=32]
+    js(out/'corpus_report.json',report);js(out/'corpus.json',data)
+    return data
+
+def case_messages(row):
+    if 'messages' in row:return row['messages']
+    p=Path(row['image']);b=p.read_bytes();assert hashlib.sha256(b).hexdigest()==row['image_sha256'],'IMAGE_CHANGED'
+    return msg(row['question']+row['suffix'],'data:'+row['mime']+';base64,'+base64.b64encode(b).decode())
+
+def msg(text,img=None):
+    return [{'role':'user','content':text if img is None else [{'type':'image_url','image_url':{'url':img}},{'type':'text','text':text}]}]
+
+def case(kind,i):return DATA[kind][i%len(DATA[kind])]
+def workload(kind,i):return case_messages(case(kind,i))
+
+def quality(port):
+    import unicodedata
+    def norm(x):return ' '.join(unicodedata.normalize('NFKC',str(x)).casefold().split())
+    def match(got,gold):
+        a,b=norm(got),norm(gold)
+        if a==b:return True
+        pattern=r'[+-]?(?:\d+(?:\.\d*)?|\.\d+)%?'
+        if re.fullmatch(pattern,a) and re.fullmatch(pattern,b) and a.endswith('%')==b.endswith('%'):
+            x,y=float(a.rstrip('%')),float(b.rstrip('%'));return abs(x-y)<=abs(y)*.05
+        return False
+    rows=[];consecutive_errors=0
+    for r in DATA['quality']:
+        body=dict(model=ALIAS,messages=case_messages(r),temperature=0,top_p=1,max_tokens=64,stream=False)
+        try:
+            x=obj(port,'/v1/chat/completions',body,timeout=120)['choices'][0];got=x['message']['content'] or '';finish=x['finish_reason'];err=''
+        except Exception as e:got='';finish='error';err=repr(e)
+        consecutive_errors=consecutive_errors+1 if err else 0
+        gold=r['gold'] if isinstance(r['gold'],list) else [r['gold']]
+        rows.append(dict(port=port,kind='chartqa',id=r['id'],want=r['gold'],got=got,finish=finish,error=err,ok=int(not err and finish!='length' and any(match(got,g) for g in gold))))
+        if consecutive_errors>=3:log('QUALITY_TRANSPORT_ABORT',port,consecutive_errors);break
+    return rows
+
+def p95(v):return sorted(v)[math.ceil(.95*len(v))-1]
+def wave(ports,kind,c,rep):
+    selected=[case(kind,i+(rep%REPEATS)*N) for i in range(N)]
+    inputs=[case_messages(r) for r in selected]
+    active={p:0. for p in ports}; guard=threading.Lock()
+    def one(i):
+        weight=ROUTE_COST.get(selected[i]['id'],1.)
+        with guard:
+            preferred=ports[i%len(ports)]
+            port=min(ports,key=lambda p:(active[p],p!=preferred,ports.index(p))) if ROUTE_COST else preferred
+            active[port]+=weight
+        try:r=request(port,inputs[i],True)
+        finally:
+            with guard:active[port]=max(0.,active[port]-weight)
+        return dict(workload=kind,concurrency=c,repeat=rep,index=i,sample_id=selected[i]['id'],port=port,route_cost=weight,**r)
+    t=time.perf_counter(); mono_start=time.monotonic()
+    with cf.ThreadPoolExecutor(max_workers=c) as pool:rows=list(pool.map(one,range(N)))
+    elapsed=time.perf_counter()-t;mono_end=time.monotonic()
+    return rows,dict(workload=kind,concurrency=c,repeat=rep,requests=N,mono_start=mono_start,mono_end=mono_end,elapsed_s=elapsed,output_tokens=sum(r['output_tokens'] for r in rows),output_tps=sum(r['output_tokens'] for r in rows)/elapsed,request_tps=N/elapsed,ttft_p50=st.median(r['ttft_ms'] for r in rows),ttft_p95=p95([r['ttft_ms'] for r in rows]),tpot_p50=st.median(r['tpot_ms'] for r in rows),tpot_p95=p95([r['tpot_ms'] for r in rows]),e2e_p50=st.median(r['e2e_ms'] for r in rows),e2e_p95=p95([r['e2e_ms'] for r in rows]))
+def client(d,ports,focus):
+    global DATA,ROUTE_COST
+    cfg=json.loads((d/'config.json').read_text())
+    ROUTE_COST=json.loads((d.parent/'routing_costs.json').read_text()) if cfg['name'] in COST_NAMES else {}
+    DATA=json.loads((d.parent/'corpus.json').read_text());loads=[k for k in LOADS if len(DATA.get(k,[]))>=N*REPEATS]
+    if not loads:raise RuntimeError('NO_REAL_WORKLOAD')
+    # Real prompts, prefix caching off; warmup not included in formal counts.
+    usable=[];errors=[]
+    for k in loads:
+        try:
+            for p in ports:request(p,workload(k,0),True)
+            wave(ports,k,8,99);usable.append(k)
+        except Exception as e:errors.append(dict(workload=k,stage='warmup',error=repr(e)));log('LOAD_WARMUP_FAILED',k,repr(e))
+        js(d/'client_errors.json',errors)
+    raw=[];waves=[];cases=[(k,c) for k in usable for c in CONCS]
+    for rep in range(REPEATS):
+        for k,c in (cases if rep%2==0 else cases[::-1]):
+            try:
+                a,b=wave(ports,k,c,rep);raw.extend(a);waves.append(b);csvwrite(d/'raw.csv',raw);csvwrite(d/'waves.csv',waves);log('WAVE',b)
+            except Exception as e:
+                errors.append(dict(workload=k,concurrency=c,repeat=rep,stage='benchmark',error=repr(e)));log('WAVE_FAILED',k,c,rep,repr(e));js(d/'client_errors.json',errors)
+    summary=[]
+    for k,c in cases:
+        a=[r for r in raw if r['workload']==k and r['concurrency']==c];b=[r for r in waves if r['workload']==k and r['concurrency']==c]
+        if len(a)!=N*REPEATS or len(b)!=REPEATS:continue
+        summary.append(dict(workload=k,concurrency=c,requests=len(a),output_tps=st.median(r['output_tps'] for r in b),ttft_p50=st.median(r['ttft_ms'] for r in a),ttft_p95=p95([r['ttft_ms'] for r in a]),tpot_p50=st.median(r['tpot_ms'] for r in a),tpot_p95=p95([r['tpot_ms'] for r in a]),e2e_p50=st.median(r['e2e_ms'] for r in a),e2e_p95=p95([r['e2e_ms'] for r in a]),prompt_tokens=sum(r['prompt_tokens'] for r in a)))
+    csvwrite(d/'summary.csv',summary)
+    q=[]
+    # Quality and performance are separate. Missing quality never becomes a synthetic test.
+    for p in ports:
+        try:q.extend(quality(p))
+        except Exception as e:log('QUALITY_ERROR',p,repr(e))
+    csvwrite(d/'quality.csv',q)
+    scores={str(p):dict(count=sum(r['port']==p for r in q),correct=sum(r['ok'] for r in q if r['port']==p),errors=sum(bool(r['error']) for r in q if r['port']==p),truncated=sum(r['finish']=='length' for r in q if r['port']==p)) for p in ports}
+    complete=bool(DATA['quality']) and all(v['count']==64 and v['errors']==0 for v in scores.values())
+    js(d/'quality.json',dict(scores=scores,available=bool(DATA['quality']),complete=complete,pass_gate=None,scoring='NFKC/whitespace exact or numeric relative 5%; quality comparison separate'))
+    js(d/'client_status.json',dict(expected_cases=len(loads)*len(CONCS),completed_cases=len(summary),errors=errors,quality_complete=complete))
+    if not summary:raise RuntimeError('NO_COMPLETE_REAL_WORKLOAD_CASE')
+    log('CLIENT_DONE',len(raw),'complete_cases',len(summary),'errors',len(errors))
+
+def model_find(home):
+    explicit=os.getenv('MG04_MODEL','').strip();cands=[]
+    if explicit:cands=[Path(explicit).expanduser().resolve()]
+    else:
+        for base in (home/'llm',home/'.cache/huggingface/hub',home/'.cache/modelscope',home/'models',home/'model'):
+            if not base.is_dir():continue
+            for root,dirs,files in os.walk(base):
+                p=Path(root);depth=len(p.relative_to(base).parts)
+                dirs[:]=[x for x in dirs if x not in {'.venv','.git','results','__pycache__','node_modules','blobs','refs','logs'} and depth<7]
+                if 'config.json' in files and re.search(r'qwen3[-_]?vl[-_]?8b[-_]?instruct',str(p),re.I):cands.append(p.resolve())
+    valid={};rejected={}
+    for p in sorted(set(cands)):
+        try:
+            cfg=json.loads((p/'config.json').read_text());assert cfg.get('model_type')=='qwen3_vl','not qwen3_vl'
+            assert not cfg.get('quantization_config') and not cfg.get('text_config',{}).get('quantization_config'),'quantized checkpoint'
+            assert not re.search(r'thinking|awq|gptq|fp8|w8a|int4|int8',str(p),re.I),'not unquantized instruct path'
+            ix=p/'model.safetensors.index.json';shards=sorted(set(json.loads(ix.read_text())['weight_map'].values())) if ix.is_file() else ['model.safetensors']
+            assert all((p/s).is_file() and (p/s).stat().st_size>0 for s in shards),'missing weight shards'
+            assert (p/'tokenizer_config.json').is_file(),'missing tokenizer config'
+            size=sum((p/s).stat().st_size for s in shards)
+            assert 12*10**9<size<23*10**9,f'weight size not BF16 8B-like: {size}'
+            valid[p]=dict(path=str(p),weight_bytes=size,shards=[dict(name=s,size=(p/s).stat().st_size,mtime_ns=(p/s).stat().st_mtime_ns) for s in shards],metadata_sha256={x.name:digest(x) for x in p.glob('*.json') if x.is_file()},model_type=cfg['model_type'],architectures=cfg.get('architectures'),text_config=cfg.get('text_config',{}))
+        except Exception as e:rejected[str(p)]=str(e)
+    return valid,rejected
+
+def readsummary(d):return {(r['workload'],int(r['concurrency'])):r for r in csv.DictReader((d/'summary.csv').open())}
+def compare(a,b,key=('mixed',8)):
+    x,y=readsummary(a)[key],readsummary(b)[key]
+    def ratio(x,y):
+        return float(x)/float(y) if float(y)>0 else float('inf')
+    q=dict(speedup=ratio(y['output_tps'],x['output_tps']),ttft_ratio=ratio(y['ttft_p95'],x['ttft_p95']),tpot_ratio=ratio(y['tpot_p95'],x['tpot_p95']))
+    # Same tokenized prompt budget required, not merely same request count.
+    def per_request(d):
+        return {(int(r['repeat']),int(r['index'])):(r['sample_id'],int(r['prompt_tokens']),int(r['output_tokens'])) for r in csv.DictReader((d/'raw.csv').open()) if (r['workload'],int(r['concurrency']))==key}
+    aa,bb=per_request(a),per_request(b)
+    q['same_prompt_tokens']=int(x['prompt_tokens'])==int(y['prompt_tokens']) and len(aa)==N*REPEATS and aa==bb
+    # Both repeated waves must pass; pooled P95 alone is not sufficient.
+    def waves(d):return {int(r['repeat']):r for r in csv.DictReader((d/'waves.csv').open()) if (r['workload'],int(r['concurrency']))==key}
+    u,v=waves(a),waves(b);assert set(u)==set(v)==set(range(REPEATS))
+    q['min_wave_speedup']=min(float(v[i]['output_tps'])/float(u[i]['output_tps']) for i in u)
+    q['max_wave_ttft_ratio']=max(float(v[i]['ttft_p95'])/float(u[i]['ttft_p95']) for i in u)
+    q['max_wave_tpot_ratio']=max(ratio(v[i]['tpot_p95'],u[i]['tpot_p95']) for i in u)
+    q['pass_gate']=q['same_prompt_tokens'] and q['min_wave_speedup']>=1.05 and q['max_wave_ttft_ratio']<=1.10 and q['max_wave_tpot_ratio']<=1.10
+    return q
+
+def pp_patch_source(source,config_source):
+    tree=ast.parse(config_source)
+    methods=[n for n in ast.walk(tree) if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef)) and n.name=='with_hf_config']
+    assert len(methods)==1 and 'architectures' in [a.arg for a in methods[0].args.args+methods[0].args.kwonlyargs],'PP_WITH_HF_CONFIG_API_MISMATCH'
+    old='vllm_config.with_hf_config(config.text_config)'
+    new='vllm_config.with_hf_config(config.text_config, architectures=["Qwen3ForCausalLM"])'
+    assert source.count(old)==1,'PP_EXACT_CALLSITE_NOT_FOUND'
+    patched=source.replace(old,new,1);ast.parse(patched);return patched
+
+def pp_overlay(out):
+    import importlib.util
+    spec=importlib.util.find_spec('vllm');assert spec and spec.submodule_search_locations
+    pkg=Path(next(iter(spec.submodule_search_locations)))
+    original=pkg/'model_executor/models/qwen3_vl.py'; cfg=pkg/'config/vllm.py'
+    source=original.read_text();patched=pp_patch_source(source,cfg.read_text())
+    overlay=out/'pp_overlay';overlay.mkdir(exist_ok=True)
+    patched_path=overlay/'qwen3_vl_patched.py';atomic(patched_path,patched)
+    # A narrow import finder redirects only qwen3_vl. The installed package and every
+    # other module are untouched. Spawned workers inherit PYTHONPATH.
+    code="""import importlib.abc, importlib.util, importlib.machinery, os, pathlib, sys
+class _MG04PPFinder(importlib.abc.MetaPathFinder):
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname != 'vllm.model_executor.models.qwen3_vl': return None
+        class Loader(importlib.machinery.SourceFileLoader):
+            def get_code(self, fullname):
+                p=pathlib.Path(self.path)
+                print('MG04_PP_PATCH_APPLIED pid='+str(os.getpid())+' path='+str(p), flush=True)
+                return compile(p.read_bytes(),str(p),'exec')
+        p=str(pathlib.Path(__file__).with_name('qwen3_vl_patched.py'))
+        return importlib.util.spec_from_file_location(fullname,p,loader=Loader(fullname,p))
+sys.meta_path.insert(0,_MG04PPFinder())
+"""
+    atomic(overlay/'sitecustomize.py',code);ast.parse(code)
+    js(out/'pp_patch_contract.json',dict(upstream_pr=43272,original=str(original),original_sha256=digest(original),config_source_sha256=digest(cfg),patched_sha256=digest(patched_path),hook_sha256=digest(overlay/'sitecustomize.py'),scope='PP children only; no installed source modification'))
+    env=dict(os.environ,CUDA_VISIBLE_DEVICES='',PYTHONPATH=str(overlay))
+    p=sp.run([sys.executable,'-c',"import sys; assert any(type(x).__name__=='_MG04PPFinder' for x in sys.meta_path); print('PP_IMPORT_HOOK_READY')"],env=env,text=True,capture_output=True,timeout=30)
+    atomic(out/'pp_hook_check.txt',p.stdout+p.stderr);assert p.returncode==0,'PP_IMPORT_HOOK_FAILED'
+    return overlay
+
+def tp_w8_patch_source(src):
+    pairs=[('"gate_up_proj": (24576, 4096)','"gate_up_proj": (12288, 4096)'),
+           ('"down_proj": (4096, 12288)','"down_proj": (4096, 6144)'),
+           ('perf_lab = Path(__file__).resolve().parents[2]','perf_lab = Path(os.environ["E5L_ROOT"])'),
+           ('            gc.collect()','            gc.collect()\n            print("MG04_TP_W8_RELEASE", torch.distributed.get_rank(), layer.prefix, n, k, flush=True)')]
+    for old,new in pairs:
+        assert src.count(old)==1,'TP_W8_CALLSITE_MISMATCH '+old
+        src=src.replace(old,new,1)
+    ast.parse(src);return src
+
+def tp_w8_overlay(out,historical):
+    assert historical,'TP_W8_NO_HISTORICAL_PLUGIN'
+    original=Path(historical['env']['E5L_PLUGIN_FILE']);assert digest(original)==PLUGIN_SHA
+    kernel=original.parent/'e5j_generated_kernels.py';assert kernel.is_file()
+    overlay=out/'tp_w8_overlay';overlay.mkdir(exist_ok=True)
+    pkg=overlay/'mlp_w8_pilot';pkg.mkdir(exist_ok=True)
+    source=tp_w8_patch_source(original.read_text());atomic(pkg/'__init__.py',source)
+    shutil.copyfile(kernel,pkg/kernel.name)
+    # New candidate-specific identity bootstrap; original single-card E5L files are untouched.
+    boot="""import hashlib, importlib.util, os, pathlib, sys
+try:
+    root=pathlib.Path(__file__).resolve().parent
+    p=root/'mlp_w8_pilot'/'__init__.py'
+    k=p.parent/'e5j_generated_kernels.py'
+    for f,key in [(p,'E5L_EXPECTED_SHA256'),(k,'MG04_TP_W8_KERNEL_SHA256')]:
+        assert hashlib.sha256(f.read_bytes()).hexdigest()==os.environ[key],key
+    spec=importlib.util.spec_from_file_location('mlp_w8_pilot',p,submodule_search_locations=[str(p.parent)])
+    mod=importlib.util.module_from_spec(spec);sys.modules['mlp_w8_pilot']=mod;spec.loader.exec_module(mod)
+    print('[MG04-TP-W8-BOOT] PID='+str(os.getpid())+' SHA256='+os.environ['E5L_EXPECTED_SHA256'],flush=True)
+except Exception as e:
+    print('MG04_TP_W8_BOOT_FAILURE',repr(e),file=sys.stderr,flush=True);os._exit(78)
+"""
+    atomic(overlay/'sitecustomize.py',boot);ast.parse(boot)
+    info=dict(original=str(original),original_sha256=PLUGIN_SHA,plugin_sha256=digest(pkg/'__init__.py'),kernel_sha256=digest(pkg/kernel.name),boot_sha256=digest(overlay/'sitecustomize.py'),shapes={'gate_up_proj':[12288,4096],'down_proj':[4096,6144]},quantization='rank-local per-output-channel W8; activation W8A8 scales rank-local in row parallel; outer vLLM reduction unchanged')
+    js(out/'tp_w8_patch_contract.json',info);return overlay,info
+
+def tp_w8_rank_gate(logtext):
+    expected={f'language_model.model.layers.{i}.mlp.{n}':shape for i in range(36) for n,shape in [('gate_up_proj',(12288,4096)),('down_proj',(4096,6144))]}
+    ranks={0:{},1:{}}
+    for r,p,n,k in re.findall(r'MG04_TP_W8_RELEASE\s+([01])\s+(\S+)\s+(\d+)\s+(\d+)',logtext):
+        rank=int(r);shape=(int(n),int(k));assert p in expected and expected[p]==shape,'TP_W8_SHARD_SHAPE_MISMATCH '+p
+        ranks[rank][p]=shape
+    assert all(v==expected for v in ranks.values()),'TP_W8_PER_RANK_RELEASE_GATE '+repr({r:len(v) for r,v in ranks.items()})
+    return {str(r):sorted(v) for r,v in ranks.items()}
+
+def read_r5_baselines(prev,out,corpus_sha):
+    assert digest(prev/'mg04_supervisor.py')==R5_SOURCE_SHA,'R5_SOURCE_MISMATCH'
+    assert digest(prev/'corpus.json')==corpus_sha==R5_SHA,'R5_CORPUS_MISMATCH'
+    assert (prev/'DONE').read_text().strip() in ('COMPLETE','COMPLETE_WITH_FAILURES','COMPLETE_WITH_LIMITATIONS'),'R5_NOT_FINISHED'
+    hashes={}
+    for line in (prev/'artifact_sha256.txt').read_text().splitlines():
+        h,n=line.split('  ',1);hashes[n]=h
+    valid={};report={}
+    for name in R5_TASKS:
+        try:
+            d=prev/name;assert digest(d/'task_commit.json')==hashes[f'{name}/task_commit.json'];c=json.loads((d/'task_commit.json').read_text())
+            assert c['state']=='PASS' and c['task']==name
+            required={'config.json','summary.csv','raw.csv','waves.csv','quality.json','resources.json','client_status.json','runtime_evidence.txt','quality.csv'}
+            for n in required:
+                h=digest(d/n);assert h==hashes[f'{name}/{n}'],f'R5_ARTIFACT_HASH {n}'
+                if n!='quality.csv':assert c['files'][n]==h,f'R5_COMMIT_HASH {n}'
+            cfg=json.loads((d/'config.json').read_text());assert cfg['corpus_sha256']==corpus_sha
+            valid[name]=d;report[name]={'status':'VERIFIED','path':str(d)}
+        except Exception as e:report[name]={'status':'REJECTED','error':repr(e)}
+    js(out/'baseline_report.json',report)
+    # Use server-side observed prompt tokens, never byte/character approximation.
+    samples={}
+    for name in ('TP1_BF16','TP1_W8','DP2_REPLICA_W8'):
+        if name not in valid:continue
+        for r in csv.DictReader((valid[name]/'raw.csv').open()):
+            samples.setdefault(r['sample_id'],[]).append(int(r['prompt_tokens']))
+    costs={k:1.+st.median(v)/512. for k,v in samples.items()}
+    js(out/'routing_costs.json',costs)
+    return valid,costs
+
+def quality_pairs(base,test):
+    def groups(d):
+        a={}
+        for r in csv.DictReader((d/'quality.csv').open()):
+            z=a.setdefault(r['port'],{});assert r['id'] not in z;z[r['id']]=r
+        assert a and all(len(z)==64 and all(not r['error'] and r['finish']!='length' for r in z.values()) for z in a.values())
+        return a
+    u,v=groups(base),groups(test);rows=[]
+    for p,a in u.items():
+        for q,b in v.items():
+            assert set(a)==set(b)
+            lost=[k for k in a if a[k]['ok']=='1' and b[k]['ok']!='1'];gained=[k for k in a if a[k]['ok']!='1' and b[k]['ok']=='1']
+            rows.append(dict(base_port=p,test_port=q,base_correct=sum(r['ok']=='1' for r in a.values()),test_correct=sum(r['ok']=='1' for r in b.values()),lost=len(lost),gained=len(gained),lost_ids=';'.join(lost),gained_ids=';'.join(gained)))
+    return rows
+
+class ServingSupervisor:
+    def __init__(self,root,out):
+        self.root=root;self.out=out;self.home=Path.home();self.deadline=float("inf");self.procs=[];self.rows=[dict(task=p[0],state='PENDING',seconds=0,reason='') for p in PLAN];self.current=None;self.runner='1';self.pp_runner=None;self.historical=None;self.w8_error='';self._last_temp={};self._next_telemetry=0.;self._telemetry_counts=Counter()
+    def state(self,state,reason=''):
+        js(self.out/'state.json',dict(state=state,current=self.current,pid=os.getpid(),reason=reason,updated=time.strftime('%F %T')));csvwrite(self.out/'tasks.csv',self.rows)
+    def check(self):
+        if (self.out/'STOP_REQUEST').exists() or time.monotonic()>=self.deadline:raise Stop('STOP_REQUEST')
+    def _telemetry_error(self,mode,e):
+        data=dict(time=time.strftime('%F %T'),task=self.current,mode=mode,error=repr(e),stdout=str(getattr(e,'stdout',''))[:1000],stderr=str(getattr(e,'stderr',''))[:1000])
+        log('GPU_TELEMETRY_GAP',data)
+        with (self.out/'telemetry_errors.jsonl').open('a') as f:f.write(json.dumps(data,ensure_ascii=False)+'\n')
+    def _query_gpu(self,temperature_only=False):
+        # At most one subprocess at a time. Preserve actual complete rows returned before timeout.
+        fields='index,temperature.gpu' if temperature_only else 'index,temperature.gpu,memory.used,utilization.gpu'
+        mode='temperature_only' if temperature_only else 'core'
+        started=time.monotonic();self._telemetry_counts[mode+'_queries']+=1
+        self.check()
+        try:
+            p=sp.run(['nvidia-smi','--query-gpu='+fields,'--format=csv,noheader,nounits'],text=True,capture_output=True,timeout=TELEMETRY_POLICY['temp_timeout_s' if temperature_only else 'core_timeout_s'],check=True)
+            output=p.stdout
+        except sp.TimeoutExpired as e:
+            self._telemetry_error(mode,e);self._telemetry_counts[mode+'_timeouts']+=1
+            output=e.stdout or ''
+            if isinstance(output,bytes):output=output.decode(errors='replace')
+            # Ignore an incomplete trailing record on timeout.
+            if not output.endswith('\n'):output=output.rpartition('\n')[0]
+        except Exception as e:
+            self._telemetry_error(mode,e);self._telemetry_counts[mode+'_errors']+=1;return []
+        valid={}
+        for line in output.splitlines():
+            r=[v.strip() for v in line.split(',')]
+            if len(r)<2 or r[0] not in ('0','1'):continue
+            try:
+                t=int(r[1]);assert 0<=t<=150
+            except (ValueError,AssertionError):continue
+            # Check every trustworthy temperature even when another field/rank is missing.
+            self._last_temp[r[0]]=(started,t)
+            if t>=TELEMETRY_POLICY['stop_c']:
+                log('THERMAL_STOP',r[0],t);raise ResourceWait(f'THERMAL_STOP GPU{r[0]}={t}C')
+            m=u='NA'
+            if not temperature_only and len(r)==4:
+                try:
+                    mm,uu=map(int,r[2:4]);assert mm>=0 and 0<=uu<=100
+                    m,u=str(mm),str(uu)
+                except (ValueError,AssertionError):pass
+            valid[r[0]]=(started,[r[0],str(t),m,u,'NA','NA','NA'])
+        if len(valid)!=2:self._telemetry_counts[mode+'_incomplete']+=1
+        return [valid[k] for k in sorted(valid)]
+    def gpu(self):
+        # Admission still requires both real memory/utilization readings, not cached values.
+        a=self._query_gpu()
+        if len(a)!=2 or any(r[2]=='NA' or r[3]=='NA' for _,r in a):raise ResourceWait('GPU_ADMISSION_TELEMETRY_INCOMPLETE')
+        return [r for _,r in a]
+    def _check_temperature_freshness(self):
+        now=time.monotonic()
+        for k in ('0','1'):
+            ts,t=self._last_temp.get(k,(-float('inf'),0))
+            age=now-ts;limit=TELEMETRY_POLICY['hot_max_temp_age_s' if t>=TELEMETRY_POLICY['hot_c'] else 'max_temp_age_s']
+            if age>limit:raise ResourceWait(f'GPU_TEMPERATURE_STALE GPU{k} age={age:.1f}s last={t}C')
+    def admission(self):
+        end=time.monotonic()+int(os.getenv('MG04_ADMISSION_SECONDS','300'));stable=0;last=''
+        while stable<3:
+            self.check()
+            try:
+                g=self.gpu();ok=all(int(r[2])<=m and int(r[3])<=10 and int(r[1])<=t for r,m,t in zip(g,(512,1800),TELEMETRY_POLICY['admission_temp_c']))
+                avail=int(re.search(r'MemAvailable:\s+(\d+)',Path('/proc/meminfo').read_text()).group(1))//1024
+                active=[]
+                for p in Path('/proc').iterdir():
+                    if not p.name.isdigit():continue
+                    try:
+                        argv=(p/'cmdline').read_bytes().split(b'\0')
+                        if any(Path(os.fsdecode(a)).name in ('torchrun','tianbao_post2516_lab.py','tianbao_closeout_unlimited.py','tonight_train_fix1.py','tianbao_scale_queue_v2_fast.py') for a in argv if a) or any(b'VLLM::' in a or b'VllmWorker' in a for a in argv[:1]) or (len(argv)>1 and Path(os.fsdecode(argv[0])).name=='vllm' and b'serve' in argv):active.append(p.name)
+                    except (OSError,ValueError):continue
+                ok=ok and avail>=24576 and not active
+                last='' if ok else repr(dict(gpus=g,mem_available_mib=avail,training_pids=active));stable=stable+1 if ok else 0
+                log('GPU_IDLE' if ok else 'WAIT_GPU_IDLE',g)
+            except ResourceWait as e:
+                stable=0;last=str(e);log('WAIT_GPU_RECOVERY',last)
+            if stable<3:
+                self.state('WAIT_GPU_IDLE',last)
+                if time.monotonic()>=end:raise ResourceWait('GPU_ADMISSION_TIMEOUT '+last)
+                time.sleep(5 if stable else 15)
+        self.state('RUNNING')
+    def start(self,args,env,path,cwd=None):
+        with path.open('w') as f:p=sp.Popen(list(map(str,args)),env=env,stdout=f,stderr=sp.STDOUT,start_new_session=True,cwd=cwd)
+        self.procs.append(p);return p
+    def cleanup(self):
+        # Only signal process groups explicitly created by this queue, even if leader has exited.
+        for p in reversed(self.procs):
+            try:os.killpg(p.pid,signal.SIGTERM)
+            except ProcessLookupError:pass
+        end=time.monotonic()+10
+        while time.monotonic()<end:
+            for p in self.procs:p.poll()
+            if not any(self.group_exists(p.pid) for p in self.procs):break
+            time.sleep(.2)
+        for p in self.procs:
+            if self.group_exists(p.pid):
+                try:os.killpg(p.pid,signal.SIGKILL)
+                except ProcessLookupError:pass
+            p.wait(timeout=5)
+        end=time.monotonic()+5
+        while any(self.group_exists(p.pid) for p in self.procs):
+            if time.monotonic()>end:raise Safety('OWN_PROCESS_GROUP_STILL_EXISTS')
+            time.sleep(.2)
+        self.procs=[]
+    @staticmethod
+    def group_exists(pid):
+        for p in Path('/proc').iterdir():
+            if not p.name.isdigit():continue
+            try:
+                fields=(p/'stat').read_text().rsplit(')',1)[1].split()
+                if int(fields[2])==pid and fields[0]!='Z':return True
+            except (OSError,ValueError,IndexError):continue
+        return False
+    def env(self,devices,tuned=False):
+        env={k:v for k,v in os.environ.items() if not k.startswith(('NCCL_','TORCH_NCCL_','VLLM_','MLP_W8_','E5L_','E5K_')) and k not in ('CUDA_VISIBLE_DEVICES','CUDA_DEVICE_ORDER','CUDA_LAUNCH_BLOCKING','PYTHONPATH')}
+        env.update(CUDA_DEVICE_ORDER='PCI_BUS_ID',CUDA_VISIBLE_DEVICES=devices,HF_HUB_OFFLINE='1',TRANSFORMERS_OFFLINE='1',HF_DATASETS_OFFLINE='1',VLLM_WORKER_MULTIPROC_METHOD='spawn',VLLM_PLUGINS='',VLLM_NO_USAGE_STATS='1',OMP_NUM_THREADS='1',NCCL_P2P_DISABLE='1',NCCL_IB_DISABLE='1',NCCL_CUMEM_ENABLE='0',NCCL_CUMEM_HOST_ENABLE='0',NCCL_SHM_DISABLE='0',NCCL_DEBUG='INFO',NCCL_DEBUG_SUBSYS='INIT,ENV,GRAPH,SHM,NET')
+        env.update(VLLM_USE_V2_MODEL_RUNNER=self.runner,VLLM_WSL2_ENABLE_PIN_MEMORY='1')
+        if tuned:env.update(NCCL_ALGO='Ring',NCCL_PROTO='Simple',NCCL_MIN_NCHANNELS='4',NCCL_MAX_NCHANNELS='4',NCCL_BUFFSIZE='8388608',NCCL_SHM_USE_CUDA_MEMCPY='0',NCCL_SHM_MEMCPY_MODE='1',NCCL_SHM_LOCALITY='2',NCCL_NET='Socket',NCCL_SOCKET_IFNAME='lo')
+        return env
+    def port(self):
+        with socket.socket() as s:s.bind(('127.0.0.1',0));return s.getsockname()[1]
+    def telemetry(self,f,stage):
+        # Calls from the fast supervisor polling loop normally do not query the driver.
+        if stage=='prelaunch':self._next_telemetry=0.;self._telemetry_counts=Counter()
+        now=time.monotonic()
+        if now<self._next_telemetry:
+            self._check_temperature_freshness();return
+        samples=self._query_gpu()
+        if len(samples)!=2:
+            samples.extend(self._query_gpu(temperature_only=True))
+        # Record genuine observations only, including partial results and NA optional metrics.
+        w=csv.writer(f);w.writerows([[ts,stage,*r] for ts,r in samples]);f.flush()
+        if not samples:log('TELEMETRY_SAMPLE_MISSING',self.current,stage)
+        self._check_temperature_freshness()
+        hot=any(t>=TELEMETRY_POLICY['hot_c'] for _,t in self._last_temp.values())
+        interval=TELEMETRY_POLICY['hot_interval_s' if hot else 'interval_s']
+        # Schedule relative to query start, with no catch-up burst after a slow query.
+        self._next_telemetry=max(now+interval,time.monotonic()+5)
+    def run(self,plan,d,focus=False):
+        name,devices,tp,pp,batch,eager,tuned=plan;d.mkdir(exist_ok=False)
+        if not self.loads:raise Skip('NO_REAL_WORKLOAD_AVAILABLE')
+        w8=name in W8_NAMES;tpw8=name in TP_W8_NAMES
+        if tpw8 and not self.tp_w8_overlay:raise Skip('TP_W8_OVERLAY_UNAVAILABLE '+self.tp_w8_error)
+        native_dp=name=='DP2_NATIVE'
+        graph=graph_for(name,eager)
+        if pp==2 and not self.pp_overlay:raise Skip('PP_PATCH_UNAVAILABLE '+self.pp_patch_error)
+        if name in COST_NAMES and not self.routing_costs:raise Skip('R5_ROUTING_COSTS_UNAVAILABLE')
+        if name=='PP2_EAGER' and any(r['task']=='PP2_BASE' and r['state']=='PASS' for r in self.rows):raise Skip('PP_BASE_ALREADY_WORKS; eager fallback not needed')
+        if w8 and not self.historical:raise Skip('W8_CONTRACT_UNAVAILABLE '+self.w8_error)
+        if native_dp and not re.search(r'(?<![\w-])--data-parallel-size(?![\w-])',self.help):raise Skip('NATIVE_DP_FLAG_UNAVAILABLE')
+        has_pp_mb=bool(re.search(r'(?<![\w-])--pp-microbatch-min-tokens(?![\w-])',self.help))
+        if name in PP_MB and not has_pp_mb:raise Skip('NATIVE_PP_MICROBATCH_FLAG_UNAVAILABLE; budget/concurrency experiments remain separate')
+        self.admission();ports=[];servers=[]
+        groups=['0','1'] if name in REPLICA_NAMES else [devices]
+        config=dict(telemetry_policy=TELEMETRY_POLICY,corpus_sha256=self.corpus_sha,available_loads=self.loads,name=name,devices=devices,tp=tp,pp=pp,batch=batch,eager=eager,tuned=tuned,focus=focus,max_model_len=4096,max_num_seqs=16,gpu_memory_utilization=.84,model=str(self.model),runner=('1' if w8 else self.runner),compilation_config=graph,weight_mode=('TP_LOCAL_DYNAMIC_W8' if tpw8 else 'DYNAMIC_W8' if w8 else 'BF16'),dp=2 if name.startswith('DP2_') else 1,dp_implementation=('native' if native_dp else 'client_cost_inflight' if name in COST_NAMES else 'client_round_robin' if name in REPLICA_NAMES else 'none'),pp_microbatch_min_tokens=(PP_MB.get(name) if pp==2 and has_pp_mb else None));js(d/'config.json',config)
+        try:
+            with (d/'telemetry.csv').open('w',newline='') as f:
+                csv.writer(f).writerow('monotonic_s stage gpu temp_c memory_mib util_pct power_w sm_mhz pstate'.split());self.telemetry(f,'prelaunch')
+                for i,dev in enumerate(groups):
+                    port=self.port();ports.append(port);env=self.env(dev,tuned);cwd=None
+                    env['TRITON_CACHE_DIR']=str(d/f'triton_cache{i}')
+                    if self.historical:
+                        for k in ('HF_HOME','HF_HUB_CACHE','HUGGINGFACE_HUB_CACHE','TRANSFORMERS_CACHE'):
+                            if k in self.historical['env']:env[k]=self.historical['env'][k]
+                    if w8:
+                        h=self.historical['env']
+                        for k,v in h.items():
+                            if k.startswith(('MLP_W8_','E5K_','E5L_')) or k=='PYTHONPATH':env[k]=v
+                        env.update(VLLM_PLUGINS='mlp_w8_pilot',VLLM_USE_V2_MODEL_RUNNER='1',VLLM_WSL2_ENABLE_PIN_MEMORY='1')
+                        cwd=self.historical['cwd']
+                        if tpw8:
+                            p=self.tp_w8_overlay/'mlp_w8_pilot/__init__.py'
+                            env.update(E5L_PLUGIN_FILE=str(p),E5L_EXPECTED_SHA256=self.tp_w8_info['plugin_sha256'],MG04_TP_W8_KERNEL_SHA256=self.tp_w8_info['kernel_sha256'],PYTHONPATH=str(self.tp_w8_overlay)+os.pathsep+h['PYTHONPATH'])
+                            cwd=str(self.tp_w8_overlay)
+
+                    args=[str(self.cli),'serve',str(self.model),'--host','127.0.0.1','--port',str(port),'--served-model-name',ALIAS,'--dtype','bfloat16','--tensor-parallel-size',str(tp),'--pipeline-parallel-size',str(pp),'--distributed-executor-backend','mp','--gpu-memory-utilization','0.84','--max-model-len','4096','--max-num-seqs','16','--max-num-batched-tokens',str(batch),'--no-enable-prefix-caching','--limit-mm-per-prompt','{"image":1,"video":0}']
+                    if pp==2:env['PYTHONPATH']=str(self.pp_overlay)
+                    args+=['--compilation-config',json.dumps(graph,separators=(',',':'))]
+                    if '--enable-chunked-prefill' in self.help:args+=['--enable-chunked-prefill']
+                    elif batch<4096:raise Skip('CHUNKED_PREFILL_FLAG_UNAVAILABLE')
+                    if '--mm-processor-cache-gb' in self.help:args+=['--mm-processor-cache-gb','0']
+                    if '--generation-config' in self.help:args+=['--generation-config','vllm']
+                    if tp>1:
+                        if '--disable-custom-all-reduce' not in self.help:raise Skip('TP_CUSTOM_AR_DISABLE_FLAG_UNAVAILABLE')
+                        args+=['--disable-custom-all-reduce']
+                    if native_dp:args+=['--data-parallel-size','2']
+                    if name in PP_MB:args+=['--pp-microbatch-min-tokens',str(PP_MB[name])]
+                    if eager:args+=['--enforce-eager']
+                    js(d/f'launch{i}.json',dict(args=args,cwd=cwd,env={k:v for k,v in env.items() if k.startswith(('NCCL_','VLLM_','CUDA_','HF_','TRANSFORMERS_','MLP_W8_','E5L_','E5K_','PYTHONPATH','TRITON_CACHE_DIR'))}))
+                    servers.append(self.start(args,env,d/f'server{i}.log',cwd=cwd))
+                end=time.monotonic()+int(os.getenv('MG04_STARTUP_SECONDS','720'));pending=set(range(len(ports)))
+                while pending:
+                    self.check();self.telemetry(f,'startup')
+                    if any(p.poll() is not None for p in servers):
+                        for file in d.glob('server*.log'):
+                            lines=file.read_text(errors='replace').splitlines()
+                            atomic(d/(file.stem+'_failure_excerpt.txt'),'\n'.join(lines[-180:])+'\n')
+                        raise RuntimeError('SERVER_EXIT_DURING_STARTUP')
+                    for i in list(pending):
+                        try:
+                            data=obj(ports[i],'/v1/models',timeout=1);assert ALIAS in {x['id'] for x in data['data']};pending.remove(i)
+                        except Exception:pass
+                    if time.monotonic()>=end:raise TimeoutError('SERVER_READY_TIMEOUT')
+                    if pending:time.sleep(2)
+                log('SERVERS_READY',name,ports)
+                if pp==2:
+                    t=(d/'server0.log').read_text(errors='replace')
+                    applied=set(re.findall(r'MG04_PP_PATCH_APPLIED pid=(\d+)',t))
+                    ranks={a:b for a,b in re.findall(r'\(Worker_PP([01]) pid=(\d+)\)',t)}
+                    if set(ranks)!={'0','1'} or not set(ranks.values())<=applied:
+                        raise RuntimeError('PP_PATCH_RANK_ATTESTATION_FAILED '+repr((ranks,applied)))
+                    js(d/'pp_identity.json',dict(rank_pids=ranks,patch_pids=sorted(applied),patch_sha256=digest(self.pp_overlay/'qwen3_vl_patched.py')))
+                if w8:
+                    release_by_server={}
+                    for i in range(len(ports)):
+                        t=(d/f'server{i}.log').read_text(errors='replace')
+                        released=set(re.findall(r'\[MLP-W8-SINGLE\] RELEASED\s+(\S+)',t))
+                        if len(released)!=72:raise RuntimeError(f'W8_RELEASE_GATE server={i} {len(released)}/72')
+                        release_by_server[str(i)]=sorted(released)
+                    assert digest(Path(self.historical['env']['E5L_PLUGIN_FILE']))==PLUGIN_SHA
+                    if tpw8:
+                        rank_release=tp_w8_rank_gate(t)
+                        assert digest(self.tp_w8_overlay/'mlp_w8_pilot/__init__.py')==self.tp_w8_info['plugin_sha256']
+                        js(d/'w8_identity.json',dict(released_by_rank=rank_release,plugin_sha256=self.tp_w8_info['plugin_sha256'],gate='TP_LOCAL_SHARD_PER_RANK_RELEASE',original_plugin_sha256=PLUGIN_SHA))
+                    else:js(d/'w8_identity.json',dict(released_by_server=release_by_server,plugin_sha256=PLUGIN_SHA,gate='E5L_ENFORCE_plus_release_and_execution_markers'))
+                p=self.start([sys.executable,str(Path(__file__).resolve()),'--client',d,','.join(map(str,ports)),str(int(focus))],self.env(''),d/'client.log');end=time.monotonic()+int(os.getenv('MG04_CLIENT_SECONDS','3600'))
+                while p.poll() is None:
+                    self.check();self.telemetry(f,'benchmark')
+                    if any(s.poll() is not None for s in servers):raise RuntimeError('SERVER_EXIT_DURING_BENCHMARK')
+                    if time.monotonic()>=end:raise TimeoutError('CLIENT_TIMEOUT')
+                    time.sleep(3)
+                if p.returncode:raise RuntimeError(f'CLIENT_EXIT_{p.returncode}')
+                if w8:
+                    for i in range(len(ports)):
+                        t=(d/f'server{i}.log').read_text(errors='replace')
+                        if not ('EXECUTED W8A16_DECODE' in t and 'EXECUTED W8A8_PREFILL' in t):raise RuntimeError(f'W8_EXECUTION_MARKERS_MISSING server={i}')
+                        if tpw8:
+                            for rank in (0,1):
+                                ranklines='\n'.join(x for x in t.splitlines() if f'Worker_TP{rank} pid=' in x)
+                                assert 'EXECUTED W8A16_DECODE' in ranklines and 'EXECUTED W8A8_PREFILL' in ranklines,f'TP_W8_EXECUTION_GATE_RANK_{rank}'
+                for i,port in enumerate(ports):
+                    try:
+                        with api(port,'/metrics',timeout=3) as r:(d/f'metrics{i}.txt').write_bytes(r.read())
+                    except Exception as e:log('METRICS_UNAVAILABLE',str(e))
+                self.telemetry(f,'end')
+        finally:
+            try:self.cleanup()
+            except Exception as e:
+                log('WAIT_OWN_PROCESS_CLEANUP',repr(e))
+                self.wait_cleanup()
+        # Observed transport and graph log lines, not a guarantee of effective graph replay.
+        lines=[]
+        for f in sorted(d.glob('server*.log')):
+            for line in f.read_text(errors='replace').splitlines():
+                if re.search(r'via SHM|via NET|via P2P|NCCL version|PP rank|DP rank|pipeline_parallel|data_parallel|microbatch|ubatch|CUDA [Gg]raph|[Cc]aptur.*graph|GPU KV cache size|[Cc]oncurrency|Loading model weights took|Model loading took|MLP-W8-SINGLE.*RELEASED|E5L-BOOT|E5K-RUNTIME',line):lines.append(f.name+': '+line)
+        (d/'runtime_evidence.txt').write_text('\n'.join(lines)+'\n')
+        telemetry=list(csv.DictReader((d/'telemetry.csv').open()))
+        def observed(i,key):return [int(r[key]) for r in telemetry if int(r['gpu'])==i and r[key].isdigit()]
+        js(d/'resources.json',dict(gpu_count=len(devices.split(',')),telemetry_policy=TELEMETRY_POLICY,telemetry_counts=dict(self._telemetry_counts),peak_kind='sampled maxima, not exact peaks',peak_memory_mib={str(i):max(observed(i,'memory_mib'),default=None) for i in (0,1)},peak_temp_c={str(i):max(observed(i,'temp_c'),default=None) for i in (0,1)},memory_samples={str(i):len(observed(i,'memory_mib')) for i in (0,1)},temperature_samples={str(i):len(observed(i,'temp_c')) for i in (0,1)}))
+        wrows=[]
+        for w in csv.DictReader((d/'waves.csv').open()):
+            for i in (0,1):
+                tt=[int(r['util_pct']) for r in telemetry if int(r['gpu'])==i and r['stage']=='benchmark' and r['util_pct'].isdigit() and float(w['mono_start'])<=float(r['monotonic_s'])<=float(w['mono_end'])]
+                wrows.append(dict(workload=w['workload'],concurrency=w['concurrency'],repeat=w['repeat'],gpu=i,samples=len(tt),mean_util_pct=round(st.mean(tt),3) if tt else '',zero_util_sample_fraction=round(sum(t==0 for t in tt)/len(tt),4) if tt else ''))
+        csvwrite(d/'wave_gpu_util_proxy.csv',wrows)
+        cs=json.loads((d/'client_status.json').read_text());return 'PASS' if cs['completed_cases']==cs['expected_cases'] else 'PARTIAL'
+    def wait_cleanup(self):
+        while True:
+            self.check()
+            try:self.cleanup();return
+            except Exception as e:
+                self.state('WAIT_CLEANUP',repr(e));log('WAIT_OWN_PROCESS_CLEANUP',repr(e));time.sleep(20)
+    def task(self,row,fn,attempt):
+        self.current=row['task'];row.update(state='RUNNING',reason='');self.state('RUNNING');t=time.monotonic();log('START',self.current,'attempt',attempt)
+        try:row['state']=fn()
+        except ResourceWait as e:
+            row.update(state='DEFERRED',reason=str(e));log('DEFER_RESOURCE',self.current,str(e))
+            (self.out/f'{self.current}_attempt{attempt}_error.txt').write_text(traceback.format_exc())
+        except Skip as e:row.update(state='SKIPPED',reason=str(e))
+        except Stop as e:
+            row.update(state='STOPPED',reason=str(e));raise
+        except Exception as e:
+            row.update(state='FAILED',reason=str(e));log('TASK_ERROR',self.current,traceback.format_exc())
+            (self.out/f'{self.current}_attempt{attempt}_error.txt').write_text(traceback.format_exc())
+        finally:
+            row['seconds']=round(float(row['seconds'])+time.monotonic()-t,1)
+            try:self.commit(row)
+            except Exception as e:row.update(state='FAILED',reason='COMMIT_FAILED '+repr(e));log('COMMIT_FAILED',repr(e))
+            self.state('RUNNING');log('END',row)
+        return row['state']
+    def commit(self,row):
+        d=self.out/row['task'];required=['config.json','summary.csv','raw.csv','waves.csv','quality.json','resources.json','client_status.json','runtime_evidence.txt']
+        if row['task'] in W8_NAMES:required+=['w8_identity.json']
+        if row['task'].startswith('PP2_'):required+=['pp_identity.json']
+        required+=['quality.csv']
+        if row['state'] not in ('PASS','PARTIAL'):return
+        files={n:digest(d/n) for n in required}
+        js(d/'task_commit.json',dict(task=row['task'],state=row['state'],seconds=row['seconds'],reason=row['reason'],contract=self.contract,files=files))
+    def inherit(self):
+        for row in self.rows:
+            d=self.out/row['task'];p=d/'task_commit.json'
+            if not p.is_file():continue
+            try:
+                c=json.loads(p.read_text());assert c['contract']==self.contract and c['task']==row['task']
+                assert c['state']=='PASS' and all(digest(d/n)==h for n,h in c['files'].items())
+                cfg=json.loads((d/'config.json').read_text());assert cfg['corpus_sha256']==self.corpus_sha
+                row.update(state='PASS',seconds=c['seconds'],reason='RESUME_COMMIT_VERIFIED')
+                if row['task']=='TP2_BF16':self.runner=cfg['runner']
+                if row['task']=='PP2_BASE':self.pp_runner=cfg['runner']
+                log('RESUME_COMMIT_VERIFIED',row['task'])
+            except Exception as e:log('RESUME_REJECTED',row['task'],repr(e))
+
+    def main(self):
+        log('STDLIB_QUEUE_OK',verify_stdlib_queue());js(self.out/'telemetry_policy.json',TELEMETRY_POLICY)
+        self.cli=Path(sys.executable).parent/'vllm';assert self.cli.is_file(),'VLLM_CLI_NOT_FOUND'
+        # Load only the exact previously archived launch record. Do not execute its command.
+        hist=Path(os.environ.get('MG04_W8_LAUNCH',str(self.home/HIST_REL))).expanduser().resolve()
+        try:
+            if digest(hist)!=HIST_SHA:raise ValueError('historical launch hash mismatch')
+            h=json.loads(hist.read_text());e=h['env'];p=Path(e['E5L_PLUGIN_FILE'])
+            assert digest(p)==PLUGIN_SHA and e['E5L_EXPECTED_SHA256']==PLUGIN_SHA
+            assert e['VLLM_PLUGINS']=='mlp_w8_pilot' and e['MLP_W8_SINGLE_RESIDENT']=='1' and e['MLP_W8_LAYER_IDS']=='all' and e['MLP_W8_PATH_POLICY']=='BOTH'
+            assert e['E5L_EXPECTED_VARIANT']=='DYNAMIC' and e['E5K_EXPECTED_VARIANT']=='DYNAMIC' and e['E5L_ENFORCE']=='1'
+            assert Path(h['cwd']).is_dir() and all(Path(x).is_dir() for x in e['PYTHONPATH'].split(':') if x and ('exp087e5' in x))
+            self.historical=h
+            js(self.out/'w8_contract.json',dict(path=str(hist),sha256=HIST_SHA,plugin=str(p),plugin_sha256=PLUGIN_SHA,cmd=h['cmd'],cwd=h['cwd']))
+        except Exception as e:self.w8_error=str(e);log('W8_CONTRACT_UNAVAILABLE',self.w8_error)
+        # Prefer the exact local model path from the archived launch if it exists.
+        if not os.getenv('MG04_MODEL') and self.historical:
+            cmd=self.historical['cmd'];candidates=[]
+            for x in cmd[1:]:
+                p=Path(x)
+                if p.is_absolute() and p.is_dir() and (p/'config.json').is_file() and (p/'tokenizer_config.json').is_file():candidates.append(p.resolve())
+            if len(set(candidates))==1:os.environ['MG04_MODEL']=str(candidates[0])
+        valid,bad=model_find(self.home);js(self.out/'model_discovery.json',dict(valid=list(valid.values()),rejected=bad))
+        if len(valid)!=1:raise Skip(f'MODEL_PATH_AMBIGUOUS_OR_MISSING count={len(valid)}; set MG04_MODEL to local checkpoint')
+        self.model=next(iter(valid));js(self.out/'model_identity.json',valid[self.model])
+        # Do not use W8 on a different model path without the historical contract matching.
+        if self.historical:
+            histpaths=[Path(x).resolve() for x in self.historical['cmd'][1:] if Path(x).is_absolute() and Path(x).is_dir() and (Path(x)/'tokenizer_config.json').is_file()]
+            if self.model not in histpaths:self.historical=None;self.w8_error='historical model path does not match selected model'
+        while True:
+            self.check()
+            try:
+                identity=sp.check_output(['nvidia-smi','--query-gpu=index,uuid,pci.bus_id,name','--format=csv'],text=True,timeout=5)
+                if len(identity.strip().splitlines())!=3:raise ValueError('GPU_IDENTITY_ROWS_INVALID')
+                (self.out/'gpu_identity.txt').write_text(identity);break
+            except Exception as e:
+                self.state('WAIT_GPU_IDENTITY',repr(e));log('WAIT_GPU_IDENTITY',repr(e));time.sleep(15)
+        self.state('RUNNING')
+        env=self.env('0,1');info=sp.run([sys.executable,'-c','import importlib.metadata as m; print({p:m.version(p) for p in ("vllm","torch","transformers","pillow")})'],env=env,text=True,capture_output=True,timeout=30);(self.out/'versions.txt').write_text(info.stdout+info.stderr);assert info.returncode==0
+        h=sp.run([str(self.cli),'serve','--help=all'],env=env,text=True,capture_output=True,timeout=90);self.help=h.stdout+h.stderr
+        if h.returncode or '--max-num-batched-tokens' not in self.help:
+            h=sp.run([str(self.cli),'serve','--help'],env=env,text=True,capture_output=True,timeout=90);self.help=h.stdout+h.stderr
+        (self.out/'serve_help.txt').write_text(self.help);assert h.returncode==0,'VLLM_HELP_FAILED'
+        corpus=self.out/'corpus.json';stamp=self.out/'corpus.sha256'
+        prev=Path((self.out/'previous_r5.path').read_text().strip()).resolve()
+        assert prev.parent==self.root/'results' and prev.name.startswith('mg04_real_r5_'),'INVALID_R5_PATH'
+        assert digest(prev/'model_identity.json')==digest(self.out/'model_identity.json'),'MODEL_IDENTITY_CHANGED'
+        assert digest(prev/'versions.txt')==digest(self.out/'versions.txt'),'VERSIONS_CHANGED'
+        assert digest(prev/'gpu_identity.txt')==digest(self.out/'gpu_identity.txt'),'GPU_IDENTITY_CHANGED'
+        payload=(prev/'corpus.json').read_bytes();h=hashlib.sha256(payload).hexdigest()
+        assert h==R5_SHA==(prev/'corpus.sha256').read_text().strip(),'R5_CORPUS_CHANGED'
+        if corpus.exists():assert digest(corpus)==h,'R6_CORPUS_CHANGED'
+        else:atomic(corpus,payload.decode())
+        assert digest(corpus)==h
+        atomic(stamp,h+'\n');shutil.copyfile(prev/'corpus_report.json',self.out/'corpus_report.json')
+        data=json.loads(payload);self.corpus_sha=h;self.loads=list(LOADS)
+        assert all(len(data[k])==32 for k in LOADS) and len(data['quality'])==64,'R5_COHORT_CHANGED'
+        self.r5,self.routing_costs=read_r5_baselines(prev,self.out,h)
+        if not {r['id'] for k in LOADS for r in data[k]}<=set(self.routing_costs):
+            log('R5_ROUTING_COSTS_INCOMPLETE');self.routing_costs={};js(self.out/'routing_costs.json',{})
+        self.pp_overlay=None;self.pp_patch_error=''
+        try:self.pp_overlay=pp_overlay(self.out)
+        except Exception as e:
+            self.pp_patch_error=repr(e);atomic(self.out/'pp_patch_error.txt',traceback.format_exc());log('PP_PATCH_UNAVAILABLE',repr(e))
+        self.tp_w8_overlay=None;self.tp_w8_error='';self.tp_w8_info={}
+        try:self.tp_w8_overlay,self.tp_w8_info=tp_w8_overlay(self.out,self.historical)
+        except Exception as e:self.tp_w8_error=repr(e);atomic(self.out/'tp_w8_patch_error.txt',traceback.format_exc());log('TP_W8_OVERLAY_UNAVAILABLE',repr(e))
+        self.contract=hashlib.sha256(''.join(digest(p) for p in [Path(__file__),corpus,self.out/'model_identity.json',self.out/'versions.txt',self.out/'gpu_identity.txt',self.out/'routing_costs.json']+([self.out/'pp_patch_contract.json'] if self.pp_overlay else [])+([self.out/'tp_w8_patch_contract.json'] if self.tp_w8_overlay else [])).encode()).hexdigest()
+        log('REAL_CORPUS_READY',self.loads,self.corpus_sha,'R5_BASELINES',list(self.r5))
+        import importlib.util
+        spec=importlib.util.find_spec('vllm'); evidence=[]
+        if spec and spec.submodule_search_locations:
+            pkg=Path(next(iter(spec.submodule_search_locations)))
+            for rel in ('config/scheduler.py','v1/engine/core.py','v1/executor/multiproc_executor.py','v1/core/sched/scheduler.py','v1/worker/gpu_worker.py'):
+                f=pkg/rel
+                if not f.is_file():continue
+                lines=f.read_text(errors='replace').splitlines()
+                for j,line in enumerate(lines):
+                    if re.search(r'pp_microbatch_min_tokens|max_concurrent_batches|batch_queue_size|pipeline_parallel_size',line):
+                        evidence.append(f'{rel}:{j+1}: {line.strip()}')
+        (self.out/'pp_source_evidence.txt').write_text('\n'.join(evidence)+'\n')
+        needed=['--host','--port','--served-model-name','--dtype','--tensor-parallel-size','--pipeline-parallel-size','--distributed-executor-backend','--gpu-memory-utilization','--max-model-len','--max-num-seqs','--max-num-batched-tokens','--no-enable-prefix-caching','--limit-mm-per-prompt','--compilation-config']
+        missing=[x for x in needed if x not in self.help]
+        if missing:raise Skip(f'INSTALLED_CLI_FLAG_MISSING {missing}')
+        def execute(plan):
+            name=plan[0];d=self.out/name;prior=self.runner
+            if name.startswith('PP2_'):
+                if self.pp_runner:self.runner=self.pp_runner
+            try:
+                try:result=self.run(plan,d)
+                except (RuntimeError,TimeoutError) as e:
+                    if name in W8_NAMES or self.runner!='1' or str(e) not in ('SERVER_EXIT_DURING_STARTUP','SERVER_READY_TIMEOUT'):raise
+                    (d/'startup_error.txt').write_text(traceback.format_exc())
+                    d.rename(self.out/(name+'_v2_startup_failed_'+str(time.time_ns())))
+                    self.runner='0';log(name,'STARTUP_FALLBACK_V1_RUNNER')
+                    result=self.run(plan,d)
+                if name=='PP2_BASE' and result in ('PASS','PARTIAL'):self.pp_runner=self.runner
+                return result
+            finally:
+                if name!='TP2_BF16':self.runner=prior
+        self.inherit()
+        # Round 1 all tasks; rounds 2–3 only recoverable failures.
+        for attempt in (1,2,3):
+            for row,plan in zip(self.rows,PLAN):
+                if row['state'] not in ('PENDING','DEFERRED','FAILED'):continue
+                self.check();d=self.out/plan[0]
+                def execute_attempt(plan=plan,d=d,attempt=attempt):
+                    if d.exists():d.rename(self.out/(plan[0]+'_prior_attempt_'+str(attempt)+'_'+str(time.time_ns())))
+                    return execute(plan)
+                self.task(row,execute_attempt,attempt)
+                if attempt==3 and row['state']=='DEFERRED':row.update(state='SKIPPED',reason='RESOURCE_RETRY_EXHAUSTED '+row['reason']);self.state('RUNNING')
+            log('ROUND_FINISHED',attempt,[(r['task'],r['state']) for r in self.rows])
+        available={r['task'] for r in self.rows if r['state'] in ('PASS','PARTIAL')}
+        matrix=[]; comparisons=[];quality_rows=[];usable={}
+        for plan in PLAN:
+            n=plan[0];d=self.out/n
+            if n not in available:continue
+            try:
+                cfg=json.loads((d/'config.json').read_text());res=json.loads((d/'resources.json').read_text());summary=readsummary(d)
+                q=json.loads((d/'quality.json').read_text());scores=q['scores'];vals=[v['correct'] for v in scores.values()]
+                quality_rows.append(dict(task=n,quality_complete=q['complete'],worst_replica_correct=min(vals) if q['complete'] else '',replicas=len(vals),cohort_sha256=self.corpus_sha))
+                for r in summary.values():matrix.append(dict(task=n,runner=cfg['runner'],weight_mode=cfg['weight_mode'],gpus=len(plan[1].split(',')),output_tps_per_gpu=float(r['output_tps'])/len(plan[1].split(',')),peak_gpu0_mib=res['peak_memory_mib']['0'],peak_gpu1_mib=res['peak_memory_mib']['1'],**r))
+                usable[n]=(cfg,summary,q)
+            except Exception as e:log('MATRIX_TASK_ERROR',n,repr(e));(self.out/(n+'_matrix_error.txt')).write_text(traceback.format_exc())
+        csvwrite(self.out/'matrix.csv',matrix);csvwrite(self.out/'quality_matrix.csv',quality_rows)
+        pairs=[('TP2_BF16','TP2_G16'),('TP1_W8','TP1_W8_G16'),('DP2_REPLICA_W8','DP2_W8_COST'),('DP2_REPLICA_W8','DP2_W8_RR_G16'),('DP2_REPLICA_W8','DP2_W8_COST_G16'),('DP2_W8_COST','DP2_W8_COST_G16'),('DP2_W8_RR_G16','DP2_W8_COST_G16')]
+        pairs += [('TP2_BF16','TP2_W8_LOCAL'),('TP2_G16','TP2_W8_LOCAL_G16'),('TP1_W8','TP2_W8_LOCAL'),('TP1_W8_G16','TP2_W8_LOCAL_G16'),('TP2_W8_LOCAL','TP2_W8_LOCAL_G16')]
+        pairs += [(a,n) for a in ('TP1_BF16','TP1_W8','TP2_BF16') for n in ('PP2_BASE','PP2_B1024','PP2_B4096','PP2_G16','PP2_EAGER')]
+        pairs += [('PP2_BASE',n) for n in ('PP2_B1024','PP2_B4096','PP2_G16','PP2_EAGER')]
+        pairs += [('TP1_W8_G16',n) for n in ('TP2_G16','DP2_W8_RR_G16','DP2_W8_COST_G16')]
+        dirs=dict(self.r5,**{n:self.out/n for n in usable});deltas=[]
+        for a,b in pairs:
+            if not {a,b}<=set(dirs):continue
+            da,db=dirs[a],dirs[b];ca=json.loads((da/'config.json').read_text());cb=json.loads((db/'config.json').read_text());sa=readsummary(da);sb=readsummary(db)
+            for key in sorted(set(sa)&set(sb)):
+                try:
+                    q=compare(da,db,key);ra,rb=ca['runner'],cb['runner']
+                    comparisons.append(dict(base=a,test=b,base_run='R5' if a in self.r5 else 'R6',test_run='R6',workload=key[0],concurrency=key[1],same_runner=ra==rb,matched_runner_performance_gate=bool(ra==rb and q['pass_gate']),**q))
+                except Exception as e:log('COMPARE_ERROR',a,b,key,repr(e))
+            try:deltas.extend(dict(base=a,test=b,**r) for r in quality_pairs(da,db))
+            except Exception as e:log('QUALITY_PAIR_ERROR',a,b,repr(e))
+        csvwrite(self.out/'comparison.csv',comparisons);csvwrite(self.out/'quality_delta.csv',deltas)
+        log('REAL_MODEL_MATRIX_DONE',sorted(usable))
+
+    def entry(self):
+        lock=(self.root/'results/.mg02_project_queue.lock').open('a');held=False;final='COMPLETE';reason=''
+        try:
+            self.state('WAIT_LOCK')
+            while not held:
+                self.check()
+                try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB);held=True
+                except BlockingIOError:
+                    log('WAIT_SHARED_PROJECT_LOCK');time.sleep(5)
+            atomic(self.root/'results/mg04_parallel_latest.path',str(self.out)+'\n');atomic(self.root/'results/mg04_parallel_attempt.path',str(self.out)+'\n');self.state('RUNNING');self.main()
+            if any(r['state'] in ('FAILED','PARTIAL','QUALITY_FAIL') for r in self.rows):final='COMPLETE_WITH_FAILURES'
+            elif any(r['state']=='SKIPPED' for r in self.rows) or len(self.loads)!=len(LOADS) or any(not json.loads((self.out/r['task']/'quality.json').read_text())['complete'] for r in self.rows if r['state']=='PASS'):final='COMPLETE_WITH_LIMITATIONS'
+        except (Stop,Skip) as e:final='STOPPED' if isinstance(e,Stop) else 'SKIPPED';reason=str(e);log(final,reason)
+        except Exception as e:final='BLOCKED';reason=str(e);(self.out/'error.txt').write_text(traceback.format_exc());log('GLOBAL_ERROR',traceback.format_exc())
+        finally:
+            try:self.cleanup()
+            except Exception as e:final='STOPPED';reason=f'CLEANUP_FAILED {e}'
+            for r in self.rows:
+                if r['state'] in ('PENDING','RUNNING','DEFERRED'):r.update(state='NOT_RUN',reason=reason or 'NOT_EXECUTED')
+            self.current=None;self.state(final,reason)
+            archive=self.out.with_suffix('.tar.gz')
+            try:
+                # Hash immutable evidence, excluding live supervisor and state/collection files.
+                files=[]
+                for root,dirs,names in os.walk(self.out):
+                    dirs[:]=[d for d in dirs if not d.startswith(('triton_cache','__pycache__','.cache','torch_compile_cache'))]
+                    for n in names:
+                        p=Path(root)/n
+                        if p.is_file() and not p.is_symlink() and n not in {'supervisor.log','wrapper.log','artifact_sha256.txt','DONE','archive.path','STOP_REQUEST','final_collection_report.txt'}:files.append(p)
+                atomic(self.out/'artifact_sha256.txt',''.join(f'{digest(p)}  {p.relative_to(self.out)}\n' for p in sorted(files)))
+                with tarfile.open(archive,'w:gz') as z:
+                    for p in files+[self.out/'artifact_sha256.txt',self.out/'supervisor.log']:
+                        if p.is_file():z.add(p,arcname=str(Path(self.out.name)/p.relative_to(self.out)),recursive=False)
+                atomic(self.out/'archive.path',str(archive)+'\n')
+            except Exception as e:log('ARCHIVE_ERROR',str(e));(self.out/'archive_error.txt').write_text(traceback.format_exc())
+            atomic(self.out/'DONE',final+'\n');log('QUEUE_FINISHED',final,self.out)
+            if held:fcntl.flock(lock,fcntl.LOCK_UN)
+            lock.close()
+
+if __name__=='__main__':
+    if sys.argv[1]=='--self-check':
+        print('STDLIB_QUEUE_OK',verify_stdlib_queue(),flush=True)
+    elif sys.argv[1]=='--client':client(Path(sys.argv[2]),list(map(int,sys.argv[3].split(','))),bool(int(sys.argv[4])))
+    else:
+        def stop(sig,frame):raise Stop(f'SIGNAL_{sig}')
+        signal.signal(signal.SIGTERM,stop);signal.signal(signal.SIGINT,stop)
+        ServingSupervisor(Path(sys.argv[1]).resolve(),Path(sys.argv[2]).resolve()).entry()

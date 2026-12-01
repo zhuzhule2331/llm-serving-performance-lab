@@ -1,0 +1,14 @@
+--- a/vllm/distributed/utils.py
++++ b/vllm/distributed/utils.py
+@@ -731,3 +731,11 @@
+         if global_rank is not None:
+             return f"rank{global_rank}"
+         return ""
++
++# R7 trace the exact layer range returned by upstream helper, no change in computation.
++_r7_get_pp_indices=get_pp_indices
++def get_pp_indices(*args,**kwargs):
++    import os
++    result=_r7_get_pp_indices(*args,**kwargs)
++    print("MG07_PP_RANGE",os.getpid(),result[0],result[1],flush=True)
++    return result

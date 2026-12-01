@@ -1,0 +1,10 @@
+--- a/vllm/model_executor/models/qwen3_vl.py
++++ b/vllm/model_executor/models/qwen3_vl.py
+@@ -1834,7 +1834,7 @@
+
+         with self._mark_language_model(vllm_config):
+             self.language_model = Qwen3LLMForCausalLM(
+-                vllm_config=vllm_config.with_hf_config(config.text_config),
++                vllm_config=vllm_config.with_hf_config(config.text_config, architectures=["Qwen3ForCausalLM"]),
+                 prefix=maybe_prefix(prefix, "language_model"),
+             )

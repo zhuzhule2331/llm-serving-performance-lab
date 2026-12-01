@@ -1,0 +1,41 @@
+# VERBATIM EXCERPT FROM THE R7 SUPERVISOR (REFERENCE ONLY).
+# Source: multi_gpu/benchmarks/reference/mg04_supervisor.py.txt
+# Lines: r7_wave 673-694; COST cost construction 701-707.
+# The public supervisor has a provenance header and one blank-line whitespace trim;
+# see repro/source_evidence.csv. This excerpt is not executed by the CPU tests.
+#
+# Actual wave routing:
+def r7_wave(ports,kind,c,rep,n,pool,costs):
+    selected=pool[rep*n:rep*n+n] if len(pool)>=n*2 else pool[:n]
+    assert len(selected)==n and c<=n and len({r['id'] for r in selected})==n
+    inputs=[case_messages(r) for r in selected]; active={p:0. for p in ports};lock=threading.Lock()
+    def one(i):
+        sample=selected[i];weight=costs.get(sample['id'],1.)
+        with lock:
+            preferred=ports[i%len(ports)];port=min(ports,key=lambda p:(active[p],p!=preferred,ports.index(p))) if costs else preferred;active[port]+=weight
+        try:
+            r=request(port,inputs[i],True)
+            if kind in CTX_BINS:
+                lo,hi=CTX_BINS[kind];assert lo<=r['prompt_tokens']<=hi, f'CONTEXT_TOKEN_BIN_MISMATCH {sample["id"]} {r["prompt_tokens"]} {kind}'
+            return dict(workload=kind,concurrency=c,repeat=rep,index=i,sample_id=sample['id'],port=port,route_cost=weight,**r)
+        except Exception as e:return dict(workload=kind,concurrency=c,repeat=rep,index=i,sample_id=sample['id'],port=port,error=repr(e))
+        finally:
+            with lock:active[port]-=weight
+    t=time.perf_counter();ms=time.monotonic()
+    with cf.ThreadPoolExecutor(max_workers=c) as e:rows=list(e.map(one,range(n)))
+    elapsed=time.perf_counter()-t
+    failed=[r for r in rows if 'error' in r]
+    if failed:raise WaveIncomplete([r for r in rows if 'error' not in r],failed)
+    return rows,dict(workload=kind,concurrency=c,repeat=rep,requests=n,mono_start=ms,mono_end=time.monotonic(),elapsed_s=elapsed,output_tokens=sum(r['output_tokens'] for r in rows),output_tps=sum(r['output_tokens'] for r in rows)/elapsed,request_tps=n/elapsed,ttft_p50=st.median(r['ttft_ms'] for r in rows),ttft_p95=p95([r['ttft_ms'] for r in rows]),tpot_p50=st.median(r['tpot_ms'] for r in rows),tpot_p95=p95([r['tpot_ms'] for r in rows]),e2e_p50=st.median(r['e2e_ms'] for r in rows),e2e_p95=p95([r['e2e_ms'] for r in rows]))
+
+# Actual COST cost construction (inside client()):
+    costs={};observed=json.loads((d.parent/'routing_costs.json').read_text())
+    if name in COST_NAMES:
+        # Historical server-observed token costs for old samples, tokenizer counts for new text,
+        # median old image cost for new images (explicit estimate, not measured actual new tokens).
+        med=st.median(observed.get(r['id'],1.) for r in DATA['image'])
+        costs={r['id']:observed.get(r['id'],1.+r['estimated_prompt_tokens']/512. if 'estimated_prompt_tokens' in r else med) for k,_,_ in cases for r in pools[k]}
+        js(d/'route_cost_contract.json',dict(costs=costs,new_image_cost_proxy=med,formula='1+prompt_tokens/512; historical observed or text tokenizer; new image median proxy'))
+
+# The selection is not KV-cache-aware. `new_image_cost_proxy` is the median
+# historical image cost; it is an explicit estimate, not measured new-image tokens.

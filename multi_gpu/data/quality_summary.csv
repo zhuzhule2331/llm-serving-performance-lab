@@ -1,0 +1,23 @@
+config,correct,total,provenance
+PP2_BASE,58,64,A: R6 quality_matrix.csv
+TP2_G16,59,64,A: R6 quality_matrix.csv
+TP2_W8_LOCAL,57,64,A: R6 quality_matrix.csv
+TP2_W8_LOCAL_G16,57,64,A: R6 quality_matrix.csv
+TP1_W8_G16,57,64,A: R6 quality_matrix.csv
+DP2_W8_COST,57,64,A: R6 quality_matrix.csv
+DP2_W8_RR_G16,57,64,A: R6 quality_matrix.csv
+DP2_W8_COST_G16,57,64,A: R6 quality_matrix.csv
+PP2_B1024,58,64,A: R6 quality_matrix.csv
+PP2_B4096,58,64,A: R6 quality_matrix.csv
+PP2_G16,58,64,A: R6 quality_matrix.csv
+DP2_W8_RR_SAT_G32,57,64,A: R7 quality_matrix.csv
+DP2_W8_COST_SAT_G32,57,64,A: R7 quality_matrix.csv
+TP1_W8_SAT_G32,57,64,A: R7 quality_matrix.csv
+DP2_W8_RR_SAT_G16,57,64,A: R7 quality_matrix.csv
+PP2_PROFILE_G16,58,64,A: R7 quality_matrix.csv
+PP2_L16_20_G16,58,64,A: R7 quality_matrix.csv
+PP2_L20_16_G16,58,64,A: R7 quality_matrix.csv
+TP2_W8_NCCL_A1_G16,57,64,A: R7 quality_matrix.csv
+TP2_W8_NCCL_B1_G16,57,64,A: R7 quality_matrix.csv
+TP2_W8_NCCL_B2_G16,57,64,A: R7 quality_matrix.csv
+TP2_W8_NCCL_A2_G16,57,64,A: R7 quality_matrix.csv

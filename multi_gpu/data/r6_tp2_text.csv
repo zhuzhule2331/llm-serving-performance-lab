@@ -1,0 +1,4 @@
+config,C1,C2,C4,C8,C16,provenance,source
+TP2_BF16_G16,46.322639,85.505341,150.722270,230.196452,322.909111,A: R6 matrix.csv; raw R6 archive verified,mg04_real_r6_20261201_133958_MuD9Fd/matrix.csv
+TP2_W8_NO_G16,66.484872,113.400289,200.196159,96.174072,184.608557,"A: R6 matrix.csv; under-captured, not used as pure-W8 baseline",mg04_real_r6_20261201_133958_MuD9Fd/matrix.csv
+TP2_W8_G16,68.009525,110.653276,198.107561,302.617023,393.545415,A: R6 matrix.csv; same G16 as TP2_BF16_G16,mg04_real_r6_20261201_133958_MuD9Fd/matrix.csv

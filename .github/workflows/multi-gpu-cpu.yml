@@ -1,0 +1,27 @@
+name: multi-gpu-cpu-audit
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: CPU-only multi-GPU data/source tests
+        run: |
+          cd multi_gpu
+          PYTHONPATH=. python -m unittest discover -s tests -v
+      - name: Reject GPU/training imports in public multi-GPU tools
+        run: |
+          if grep -RInE '^(import|from) (torch|deepspeed|accelerate|vllm)' multi_gpu --include='*.py' --exclude-dir=overlay --exclude='test_*.py' --exclude='mg03_pipeline_torch.py'; then
+            echo 'Unexpected GPU/training import in public CPU tools'; exit 1
+          fi
