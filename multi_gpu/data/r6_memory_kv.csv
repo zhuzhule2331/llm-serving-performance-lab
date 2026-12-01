@@ -1,0 +1,7 @@
+config,model_load_gib_per_rank,logical_kv_tokens,scope,provenance
+TP1_BF16,16.65,8240,single instance,H
+TP1_W8_G16,11.59,45072,single instance,H
+DP2_W8_RR_G16,11.59,90144,two replicas; per-rank load 11.59,H
+TP2_BF16_G16,8.49,142384,logical capacity; per-rank loading,H
+TP2_W8_G16,5.96,179232,logical capacity; per-rank loading,H
+PP2_G16,9.02,128432,logical capacity,H

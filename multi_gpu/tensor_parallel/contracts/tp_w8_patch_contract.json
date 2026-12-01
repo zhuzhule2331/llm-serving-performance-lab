@@ -1,0 +1,19 @@
+{
+  "original": "<SERVER_PATH_REDACTED>",
+  "original_sha256": "686b7e5b94c75658603da5b04d48f0193f330bb95334c07fb733be46163f004b",
+  "plugin_sha256": "8efa2e59c52bc681456a730da27b732da4a35644ed6f6ba65a6390cfe6359727",
+  "kernel_sha256": "377bccad52bc6058cf8fbbc8e4f7bd256931f50e53705cedaedbaf31eedfdab8",
+  "boot_sha256": "0385c9fa9bc17995cfe462700a12257acd9150a2f2e2c25f4df9c18af8ba677a",
+  "shapes": {
+    "gate_up_proj": [
+      12288,
+      4096
+    ],
+    "down_proj": [
+      4096,
+      6144
+    ]
+  },
+  "quantization": "rank-local per-output-channel W8; activation W8A8 scales rank-local in row parallel; outer vLLM reduction unchanged",
+  "public_note": "Sanitized public contract; absolute server paths replaced. Original hash/metadata retained above."
+}

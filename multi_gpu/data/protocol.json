@@ -1,0 +1,45 @@
+{
+  "model": "Qwen3-VL-8B-Instruct",
+  "model_weight_bytes": 17534339512,
+  "text_config": {
+    "layers": 36,
+    "hidden": 4096,
+    "intermediate": 12288,
+    "query_heads": 32,
+    "kv_heads": 8,
+    "head_dim": 128,
+    "vocab": 151936
+  },
+  "runtime": {
+    "vllm": "0.28.0+cu129",
+    "torch": "2.13.0+cu129",
+    "transformers": "5.16.1",
+    "pillow": "12.3.0"
+  },
+  "hardware": {
+    "gpus": 2,
+    "gpu": "RTX 3090 24GiB",
+    "p2p": "disabled",
+    "nccl": "SHM Ring/Simple",
+    "host": "WSL2"
+  },
+  "corpus": {
+    "sha256": "815933fba975ca70cf8ab2f37890eb34b3e3eb09b67f272475de4456ecfd676a",
+    "raw_corpus_included": false
+  },
+  "r7": {
+    "tasks_total": 15,
+    "pass": 11,
+    "skipped": 4,
+    "formal_requests": 20480,
+    "quality_requests": 896,
+    "configurations": 29,
+    "performance_combinations": 552,
+    "formal_requests_total": 32000
+  },
+  "notes": [
+    "R7 lightweight evidence only; raw corpus, model weights, Nsight SQLite and large reports are not in Git.",
+    "Three context tasks skipped for n<8 admitted real cases.",
+    "TP2 W8 G32 skipped after telemetry temperature stale; not an OOM conclusion."
+  ]
+}

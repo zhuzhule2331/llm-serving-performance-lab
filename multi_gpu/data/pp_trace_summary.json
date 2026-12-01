@@ -1,0 +1,19 @@
+{
+  "status": "CAPTURED",
+  "scope": "whole capture including initialization/warmup/quality; NOT steady-state pipeline bubble",
+  "devices": [
+    0,
+    1
+  ],
+  "kernel_count": {
+    "0": 1761619,
+    "1": 1767440
+  },
+  "busy_ns": {
+    "0": 175444133544,
+    "1": 153579123874
+  },
+  "both_gpu_kernel_overlap_ns": 148097110361,
+  "report_sha256": "d357dee5e9e7fa3672e2b9ded987ce533ce81fa92315e363e4a661990bf9a702",
+  "sqlite_sha256": "b34cd447f9919b63c498b784275e882e51b030159b18cc316c454062bdc52be4"
+}

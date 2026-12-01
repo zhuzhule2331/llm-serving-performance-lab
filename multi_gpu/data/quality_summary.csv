@@ -1,0 +1,9 @@
+config,correct,total,provenance
+DP2_W8_RR_SAT_G32,57,64,A: R7 quality_matrix.csv
+DP2_W8_COST_SAT_G32,57,64,A: R7 quality_matrix.csv
+PP2_L16_20_G16,58,64,A: R7 quality_matrix.csv
+PP2_L20_16_G16,58,64,A: R7 quality_matrix.csv
+TP2_W8_NCCL_A1_G16,57,64,A: R7 quality_matrix.csv
+TP2_BF16_G16,59,64,H: R6 record
+TP2_W8_G16,57,64,H: R6 record
+TP1_W8_G16,57,64,H: R6 record

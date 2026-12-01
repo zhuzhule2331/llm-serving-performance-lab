@@ -1,0 +1,4 @@
+config,C1,C2,C4,C8,C16,provenance,source
+TP2_BF16_G16,46.32,85.51,150.72,230.2,322.91,"H: R5-R6 record, raw R6 archive absent",MG04_多卡推理优化_R5-R6_成果记录_20261201.md
+TP2_W8_NO_G16,66.48,113.4,200.2,96.17,184.61,"H: R5-R6 record, raw R6 archive absent",MG04_多卡推理优化_R5-R6_成果记录_20261201.md
+TP2_W8_G16,68.01,110.65,198.11,302.62,393.55,"H: R5-R6 record, raw R6 archive absent",MG04_多卡推理优化_R5-R6_成果记录_20261201.md

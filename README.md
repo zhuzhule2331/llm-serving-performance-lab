@@ -6,6 +6,29 @@ Personal AI infrastructure research covering GPU kernel engineering,
 quantization, inference runtime, compiler integration, and serving
 performance optimization.
 
+## Multi-GPU Inference & Communication (MG04 R7)
+
+A second research line on two RTX 3090s in WSL2, without NVLink or usable GPU P2P. It covers
+host-staged communication, TP2 rank-local W8, PP2 layer partitions, and DP2 routing. The
+module is self-contained under [`multi_gpu/`](multi_gpu/README.md) and keeps the original
+single-GPU work intact.
+
+| Observation | Scope |
+|---|---|
+| TP2 W8 loading 8.49 → 5.96 GiB/rank; logical KV 142,384 → 179,232 | R6 record (H) |
+| TP2 W8 + G16 text: C=8 104.89 → 302.62 tok/s; C=16 181.28 → 393.55 | R6; includes Graph-range expansion |
+| R7 DP2 W8 RR G32 text C=64: 509.06 tok/s; TP1 W8 G32: 347.05 | Same R7 protocol; different topology |
+| R7 mixed C=32 RR → COST: 239.45 → 266.25 tok/s | 1.112×; workload-dependent |
+| R7 tasks: 11 PASS / 4 SKIPPED; 20,480 formal requests | R7 aggregate evidence |
+
+![TP2 throughput](multi_gpu/figures/fig_tp2_w8_g16.svg)
+
+The communication microbenchmark's custom V3 improved its own V1 by 38.35%–46.42%, but NCCL
+was faster in all eight same-program configurations. R7's NCCL ablation did not pass its
+model-level gate. The 40K result is synthetic split-layer **inference capacity**, not training
+Context Parallel. Read [`multi_gpu/docs/limitations.md`](multi_gpu/docs/limitations.md) before
+quoting any number.
+
 ## Featured Project: Qwen3-VL Single-GPU Inference Optimization
 
 [English Documentation](qwen3vl-single-gpu-inference/README.md) |

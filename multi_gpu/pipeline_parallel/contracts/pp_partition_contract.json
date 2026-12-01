@@ -1,0 +1,8 @@
+{
+  "module": "vllm.distributed.utils",
+  "original": "<SERVER_PATH_REDACTED>",
+  "original_sha256": "792146b357139e705064a68d3b66858de8a0baaca4dc7db1232fa217d45db231",
+  "patched_sha256": "79b45d3e66c5ff8c5b84619d3cdcf02b825254e593ebdb314e60d20fbd513739",
+  "hook_sha256": "ff010da4b6a95d551cb8abe301f9a7c43d9a7e5cee633dcf472cfce4061b2484",
+  "public_note": "Sanitized public contract; absolute server paths replaced. Original hash/metadata retained above."
+}
