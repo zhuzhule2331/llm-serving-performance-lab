@@ -9,8 +9,28 @@ cache is not shared.
 - **COST:** per-request `cost = 1 + prompt_tokens / 512`; choose the replica with the
   smallest sum of in-flight request costs. The cost is released on completion.
 
-`cost_router.py` is an independent CPU teaching implementation of that formula, not the
-original server scheduler. It is tested and does not import vLLM.
+`cost_router.py` is an independent CPU teaching implementation. `r7_router.py` is a
+cleaned CPU port of the actual R7 decision semantics, and
+`r7_router_excerpt.py.txt` is a verbatim excerpt from the public R7 supervisor:
+
+```text
+r7_wave:  selected[i] -> weight=costs.get(id, 1.)
+          with lock:
+              preferred=ports[i%len(ports)]
+              port=min(ports, key=(active[p], p!=preferred, ports.index(p)))
+              active[port]+=weight
+          finally: active[port]-=weight
+```
+
+The teaching implementation uses the simpler tie-break `(total, port)`. The actual R7
+tie-break prefers the round-robin port when active costs are equal, and the actual
+ledger is reset at the start of each wave. Neither implementation reads KV occupancy,
+prefix locality, queue depth, or vision-encoder cost.
+
+The R7 cost source is mixed: historical server-observed prompt-token costs for old
+samples, tokenizer counts for new text, and the median old image cost for new images.
+The new-image value is an explicit proxy, not measured new-image tokens. The public
+summary is [`route_cost_summary.json`](route_cost_summary.json).
 
 ## R7 observations
 

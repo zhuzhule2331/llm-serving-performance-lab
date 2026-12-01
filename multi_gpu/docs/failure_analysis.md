@@ -33,8 +33,26 @@ All 20 R7 NCCL geometric means were below 1, and the planned A1/B1/B2/A2 order w
 an A1 retry. The result is a paired comparison, not a strict ABBA, and cannot be used to
 promote a custom or tuned NCCL configuration.
 
-## Missing source
+## Partial source recovery
 
-MG02/MG03 communication source and native CUDA/C++ kernels are absent. Historical reports
-and the R7 supervisor are preserved, but no communication kernel is reconstructed. Native
-source status is `MISSING`.
+MG02/MG03 source has been recovered from the private supplement: the MG02 generator and
+drivers, the native MG03 worker and its PyTorch reference, and the MG03 launcher payloads.
+The files are under `communication/source/` with SHA256 provenance.
+
+This is not a full runtime reconstruction:
+
+- the private `custom.cu` and `watch.py` baseline for MG02 is still absent;
+- no original MG02 `source_sha256.txt` or controller log was found, so the recovered
+  generator cannot be tied to the communication table's run identity;
+- MG03 source and launcher payloads are byte-equal, but no GPU result/log was recovered;
+- the communication table and all MG02/MG03 numbers remain H-grade.
+
+Status: `SOURCE_RECOVERED_RUNTIME_HASH_UNVERIFIED` for MG02 and
+`SOURCE_PAYLOAD_VERIFIED_RUNTIME_UNVERIFIED` for MG03. No overlap or communication
+speedup is claimed.
+
+## Pure-W8 gate exceptions
+
+The same-G16 R6 pure-W8 comparison passes 18/20 combinations. It fails image C=16
+(0.9618× throughput, worse TTFT) and text C=2 (throughput passes, but max-wave TTFT ratio
+1.1269 exceeds 1.10). A headline speedup does not imply every concurrency passes.

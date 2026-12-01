@@ -1,30 +1,37 @@
 # Performance Analysis
 
-## TP2 quantization + Graph range
+## TP2 pure W8 at the same G16 range
 
-R6 recorded TP2 BF16 G16, TP2 W8 without G16, and TP2 W8 G16. The short-text values in
-`data/r6_tp2_text.csv` show:
+The R6 raw archive contains both arms of a clean same-G16 comparison: TP2 BF16 G16 and
+TP2 W8 G16 share model, corpus, batch size, concurrency and capture range. The exact
+short-text values in `data/r6_tp2_text.csv` are:
 
 | Config | C=8 | C=16 |
 |---|---:|---:|
-| TP2 BF16 G16 | 230.20 tok/s | 322.91 tok/s |
-| TP2 W8, under-captured | 96.17 | 184.61 |
-| TP2 W8 G16 | 302.62 | 393.55 |
+| TP2 BF16 G16 | 230.1965 tok/s | 322.9091 tok/s |
+| TP2 W8 G16 | 302.6170 tok/s | 393.5454 tok/s |
+| Ratio | 1.3146× | 1.2187× |
 
-The under-captured W8 path is not a fair kernel-only baseline. The R6 record attributes the
-large jump to **both** rank-local W8 and the larger Graph capture range. Do not label the
-whole jump as a quantization speedup.
+Across all 20 workload/concurrency combinations, **18 pass** the two-wave performance
+gate. The exceptions are image C=16 (0.9618×) and text C=2 (1.2941× throughput but
+max-wave TTFT ratio 1.1269, above the 1.10 limit). This is the pure-W8 result.
+
+The earlier `104.89 → 302.62` / `181.28 → 393.55` framing compared an R5 BF16 baseline
+with an R6 W8+G16 run, so it mixed quantization with Graph-range expansion. It is not
+the primary claim. The under-captured `TP2 W8` (no G16) row remains in the table only as
+a diagnostic; it is not a fair kernel-only baseline.
 
 ## Memory and KV
 
-R6 record values:
+R6 server logs (A-grade) record:
 
 - model loading per rank: **8.49 → 5.96 GiB**;
 - logical KV token capacity: **142,384 → 179,232**.
 
-These are model-loading/accounting values, not total process memory and not request
-concurrency. The TP2 W8 sampled peak was near 24 GiB, and the final physical residency was
-not independently proven.
+The W8 load took about 47 s versus about 8 s for BF16 because the overlay quantizes during
+loading. These are model-loading/accounting values, not total process memory and not
+request concurrency. The TP2 W8 sampled peak was near 24 GiB, and final physical residency
+was not independently proven. See `docs/evidence/r6_runtime_evidence.md`.
 
 ## R7 saturation
 
@@ -50,6 +57,11 @@ R7's four-round NCCL ablation reports 20/20 geometric means below 1, median 0.95
 The MG02 custom V3 reduced its V1 P50 by 38.35%–46.42%, but same-program NCCL was faster in
 all eight configurations. The 1 MiB × 16 point was custom 251.05 µs vs NCCL 231.03 µs.
 This is a communication microbenchmark, not a serving speedup.
+
+The MG02 generator and MG03 workers are now recovered under
+`communication/source/`. Their runtime identity is **not** verified: no original
+`source_sha256.txt` or run log was found, so the recovered source does not convert the
+communication table from H to A. See `communication/source/README.md`.
 
 ## Negative results that stay negative
 

@@ -16,15 +16,18 @@ PP2 层划分和 DP2 路由。完整模块见 [`multi_gpu/README.zh-CN.md`](mult
 
 | 观察 | 范围 |
 |---|---|
-| TP2 W8 每 Rank 加载 8.49 → 5.96 GiB；逻辑 KV 142,384 → 179,232 | R6 记录（H） |
-| TP2 W8 + G16 文本 C=8 104.89 → 302.62 tok/s；C=16 181.28 → 393.55 | R6；包含 Graph 捕获范围扩大 |
+| TP2 W8 每 Rank 加载 8.49 → 5.96 GiB；逻辑 KV 142,384 → 179,232 | R6 日志（A） |
+| TP2 同 G16 纯 W8 文本 C=8 230.1965 → 302.6170 tok/s；C=16 322.9091 → 393.5454 | R6 原始归档；18/20 门禁 |
 | R7 DP2 W8 RR G32 文本 C=64 509.06 tok/s；TP1 W8 G32 347.05 | 同一 R7 协议、不同拓扑 |
 | R7 mixed C=32 RR → COST 239.45 → 266.25 tok/s | 1.112×，依赖负载 |
+| R6 归档 236/236 artifact 哈希通过；11 PASS / 1 SKIPPED | R6 原始归档已验证 |
 | R7 15 项任务 11 PASS / 4 SKIPPED；20,480 formal requests | R7 聚合证据 |
 
-自研通信 V3 相对自身 V1 的微基准降低 38.35%–46.42%，但同程序 NCCL 在八个配置中都更快；
-R7 NCCL 消融未通过模型级门禁。40K 是合成分层**推理容量**，不是训练 Context Parallel。
-引用任何数字前先读 [`multi_gpu/docs/limitations.md`](multi_gpu/docs/limitations.md)。
+旧口径 `104.89 → 302.62` / `181.28 → 393.55` 把 R5 BF16 基线与 R6 W8+G16 混在一起，不再
+作为主结果；R6 同 G16 两臂才是纯 W8 消融。自研通信 V3 相对自身 V1 的微基准降低
+38.35%–46.42%，但同程序 NCCL 在八个配置中都更快；MG02/MG03 源码已恢复，但运行身份
+未验证。R7 NCCL 消融未通过模型级门禁。40K 是合成分层**推理容量**，不是训练 Context
+Parallel。引用任何数字前先读 [`multi_gpu/docs/limitations.md`](multi_gpu/docs/limitations.md)。
 
 
 

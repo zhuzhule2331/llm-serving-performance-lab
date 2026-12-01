@@ -1,7 +1,8 @@
-config,model_load_gib_per_rank,logical_kv_tokens,scope,provenance
-TP1_BF16,16.65,8240,single instance,H
-TP1_W8_G16,11.59,45072,single instance,H
-DP2_W8_RR_G16,11.59,90144,two replicas; per-rank load 11.59,H
-TP2_BF16_G16,8.49,142384,logical capacity; per-rank loading,H
-TP2_W8_G16,5.96,179232,logical capacity; per-rank loading,H
-PP2_G16,9.02,128432,logical capacity,H
+config,model_load_gib_per_rank,logical_kv_tokens,scope,provenance,source_log,source_line_load,source_line_kv,log_sha256
+TP1_BF16,16.65,8240,single replica; R5 record only,H: R5 record; no R6 raw log,,,,
+TP2_BF16_G16,8.49,142384,per-rank; TP2 two-worker,A: R6 server logs,TP2_G16/server0.log,210,217,3477a5e68599caa8f602e892ea84981cb8c4b2688fd44e243735c05797ed0d8e
+TP2_W8_G16,5.96,179232,per-rank; TP2 two-worker,A: R6 server logs,TP2_W8_LOCAL_G16/server0.log,1565,1716,3c9cbf438a6c62bfdb65b05387cafb48efd015fa4759e8720af715b9250a0918
+TP2_W8_NO_G16,5.96,179232,per-rank; TP2 two-worker,A: R6 server logs,TP2_W8_LOCAL/server0.log,1565,1716,422d5d36145496c8e6fb5d7aca4bfaaa6f2c15b207ae5abf2b194eb093aff85f
+TP1_W8_G16,11.59,45072,single replica,A: R6 server logs,TP1_W8_G16/server0.log,197,274,45a821ae71ca06dff0abb9ca9f709d4003891ccf77994fbf0332bdf7de34dc0d
+DP2_W8_RR_G16,11.59,45072,two independent replicas; per-replica KV,A: R6 server logs,DP2_W8_RR_G16/server0.log;DP2_W8_RR_G16/server1.log,197,274,14ce1901c8ffa6459ce5d8d6c3692989c54a2bff5832643fe1a07ad2590c7344;cf6b6c46e8fcf38b113eadacd598da8872d489253f5d9630edfe52a225ad3d15
+PP2_G16,9.02,128432,per PP worker; two workers,A: R6 server logs,PP2_G16/server0.log,209,214,58519e66c7db4ce10179f9ff7d2e13263236d535cdfacb4e89935603406fc697

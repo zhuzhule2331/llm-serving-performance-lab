@@ -47,12 +47,27 @@ scale and weight scale are therefore not numerically identical to a single globa
 scale. The outer AllReduce restores the full output but does not undo this quantization
 error.
 
+## Public dependency boundary
+
+The overlay does not rewrite the two single-GPU kernels. It imports
+`exp015_dual_path.w8_decode` and `exp017_w8a8_prefill.quantize_activations` through
+`E5L_ROOT`. Exact dependency paths, hashes, environment variables and the CPU-only
+`check_env.py` preflight are documented in
+[`../tensor_parallel/DEPENDENCIES.md`](../tensor_parallel/DEPENDENCIES.md). The overlay's
+`sitecustomize.py` exits the interpreter on a hash mismatch and must not be installed
+globally.
+
 ## Evidence and limits
 
-- W8 is not lossless. The frozen R6 ChartQA result is TP2 BF16 **59/64** vs TP2 W8
-  **57/64** (net −2; H-grade record).
+- W8 is not lossless. The R6 `quality_matrix.csv` (A-grade) records TP2 BF16 **59/64**
+  vs TP2 W8 **57/64** on the frozen ChartQA cohort; the per-case delta is three lost and
+  one gained. This is not general model quality.
+- The same-G16 pure-W8 comparison is C=8 **230.1965 → 302.6170 tok/s** and C=16
+  **322.9091 → 393.5454 tok/s**, with 18/20 performance-gate combinations passing.
 - W8A16 vs W8A8 is a shape-dependent dispatch, not an INT8 communication path.
-- The reported TP2 W8 memory reduction is **8.49 → 5.96 GiB model loading per rank** with
-  logical KV **142,384 → 179,232 tokens**; these are R6 record values, not new measurements.
+- The TP2 W8 memory reduction is **8.49 → 5.96 GiB model loading per rank** with logical
+  KV **142,384 → 179,232 tokens**; R6 logs support these values (A-grade). The W8 loading
+  time was about 47 s versus about 8 s for BF16 because quantization happens during load.
 - The original TP W8 overlay is included under `tensor_parallel/overlay/`; it is a runtime
-  adapter, not a portable standalone engine.
+  adapter, not a portable standalone engine. Its public files retain the original hashes;
+  the R7 supervisor reference, not the overlay, has the provenance-header/whitespace edit.

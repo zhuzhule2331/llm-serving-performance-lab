@@ -25,6 +25,9 @@ notices if this patch is reused.
 
 ## Data and results
 
-R7 aggregate CSV/JSON is author-produced measurement evidence. No raw corpus, request text,
-token arrays, model weights, checkpoint, Nsight SQLite or `.nsys-rep` is included. The
-communication table is a transcribed H-grade record; the original MG02 source/CSV is absent.
+R6/R7 aggregate CSV/JSON and R6 runtime facts are author-produced measurement evidence.
+No raw corpus, request text, token arrays, model weights, checkpoint, Nsight SQLite or
+`.nsys-rep` is included. The communication table is a transcribed H-grade record. MG02
+source is recovered but depends on an absent private `custom.cu`/`watch.py`; MG03 source
+and launcher payloads match, but no GPU result is recovered. Do not present either as a
+portable upstream component.

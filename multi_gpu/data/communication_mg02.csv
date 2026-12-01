@@ -1,5 +1,5 @@
 size,steps,custom_v1_p50_us,custom_v3_p50_us,custom_nccl_pair_p50_us,nccl_p50_us,provenance
-8KiB,16,212.0063,113.6094,116.3937,58.7969,H: MG02 record; NCCL same-program comparison at 16 steps; V3 vs V1 microbenchmark
-32KiB,16,215.8125,115.625,120.8937,60.0312,H: MG02 record; NCCL same-program comparison at 16 steps; V3 vs V1 microbenchmark
-256KiB,16,257.4563,155.6875,159.8906,100.3937,H: MG02 record; NCCL same-program comparison at 16 steps; V3 vs V1 microbenchmark
-1MiB,16,399.7531,246.45,251.0531,231.025,H: MG02 record; NCCL same-program comparison at 16 steps; V3 vs V1 microbenchmark
+8KiB,16,212.0063,113.6094,116.3937,58.7969,H: MG02 record; source recovered but runtime hash unverified; NCCL same-program comparison at 16 steps; V3 vs V1 microbenchmark
+32KiB,16,215.8125,115.625,120.8937,60.0312,H: MG02 record; source recovered but runtime hash unverified; NCCL same-program comparison at 16 steps; V3 vs V1 microbenchmark
+256KiB,16,257.4563,155.6875,159.8906,100.3937,H: MG02 record; source recovered but runtime hash unverified; NCCL same-program comparison at 16 steps; V3 vs V1 microbenchmark
+1MiB,16,399.7531,246.45,251.0531,231.025,H: MG02 record; source recovered but runtime hash unverified; NCCL same-program comparison at 16 steps; V3 vs V1 microbenchmark

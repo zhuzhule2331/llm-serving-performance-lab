@@ -1,0 +1,23 @@
+{
+  "launcher": "mg03_pipeline_launch.sh",
+  "payloads": {
+    "mg03_pipeline_queue.py": {
+      "source_sha256": "65cebe8479d0ead038b840df6eeda304a623d816d5ee3b592d651956aadbf2f2",
+      "payload_sha256": "65cebe8479d0ead038b840df6eeda304a623d816d5ee3b592d651956aadbf2f2",
+      "equal": true
+    },
+    "mg03_pipeline_worker.cu": {
+      "source_sha256": "a085e690e57061ec3c3d82c3f8468528c7baf5332cc54c7b238e9fbb062d55c4",
+      "payload_sha256": "a085e690e57061ec3c3d82c3f8468528c7baf5332cc54c7b238e9fbb062d55c4",
+      "equal": true
+    },
+    "mg03_pipeline_torch.py": {
+      "source_sha256": "9f1aaf136d78ac157a822d1561eb3ae179b8ff689935cab5e733d76eedc0eb77",
+      "payload_sha256": "9f1aaf136d78ac157a822d1561eb3ae179b8ff689935cab5e733d76eedc0eb77",
+      "equal": true
+    }
+  },
+  "note": "The launcher embeds gzip/base64 copies; all three equal the recovered source files. Runtime results are not included.",
+  "launcher_sha256": "79700330de952c4f3337393b6199858da43eec6ab0eb38f758614a5ca0b55aee",
+  "payload_count": 3
+}

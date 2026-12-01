@@ -47,7 +47,13 @@ operation, not a synonym for decode or prefill.
 
 ## Source completeness
 
-The R7 archive contains the supervisor and TP/PP overlays. Original MG02/MG03 communication
-source and native CUDA/C++ kernels are missing. The public module documents those mechanisms
-without inventing missing source. See `repro/source_evidence.csv` and
+The R7 archive contains the supervisor and TP/PP overlays. The private supplement adds
+recovered MG02 generator/driver source and MG03 native/PyTorch workers; they are published
+under `communication/source/`.
+
+The recovery is partial: the MG02 base `custom.cu`/`watch.py`, original MG02 run identity,
+and MG03 GPU logs are still absent. MG02 is `SOURCE_RECOVERED_RUNTIME_HASH_UNVERIFIED`;
+MG03 is `SOURCE_PAYLOAD_VERIFIED_RUNTIME_UNVERIFIED`. The R6 archive verifies R6 aggregate
+and runtime evidence but does not supply the MG02/MG03 run logs. See
+`repro/source_evidence.csv`, `communication/source/README.md`, and
 `docs/failure_analysis.md`.

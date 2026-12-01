@@ -46,8 +46,11 @@ artifact completeness; it does not mean every performance combination passed.
 
 ## Evidence grade
 
-- **A:** final R7 aggregate CSV/JSON, verified locally.
-- **H:** R5/R6 record, original archive not present in the final R7 package.
+- **A:** final R7 aggregate CSV/JSON or R6 aggregate/log evidence verified against the
+  R6 archive (236/236 artifact hashes).
+- **H:** R5 record or a transcribed value whose original archive is absent. R6 values
+  that use an inherited R5 baseline remain qualified as comparisons, but the R6 arm and
+  R6 tables are A.
 - **D:** derived arithmetic.
 - **N:** not completed or not implemented.
 

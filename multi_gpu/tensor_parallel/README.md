@@ -21,6 +21,23 @@ on the supervisor reference; the overlay files are copied without semantic edits
 The `e5j_generated_kernels.py` file is the actual generated Triton W8A8 kernel source
 included in the R7 archive. It is not run by the CPU tests.
 
+## Runtime dependencies
+
+The overlay imports `exp015_dual_path.w8_decode` and
+`exp017_w8a8_prefill.quantize_activations` from the companion single-GPU project. It
+does not reimplement those kernels. Exact paths, hashes and environment variables are
+in [`DEPENDENCIES.md`](DEPENDENCIES.md).
+
+`check_env.py` is new CPU-only preflight code; it does not import torch or vLLM:
+
+```bash
+cd multi_gpu
+python tensor_parallel/check_env.py --json
+```
+
+A mismatch makes it fail, but a pass is not a GPU test. Never add the overlay's
+`sitecustomize.py` to a global `PYTHONPATH`; it exits the process on a hash mismatch.
+
 ## Scale caveat
 
 Gate-Up splits output rows, so each local row has the original output-channel scale. Down
@@ -44,6 +61,9 @@ PY
 
 ## Evidence
 
-R6 record: per-rank model loading **8.49 → 5.96 GiB**, logical KV **142,384 → 179,232**,
-quality TP2 BF16 **59/64** vs TP2 W8 **57/64**. These are H-grade record values, not new
-GPU measurements. The R7 TP2 W8 G32 saturation task was skipped due to stale telemetry.
+R6 raw archive: per-rank model loading **8.49 → 5.96 GiB**, logical KV
+**142,384 → 179,232**, quality TP2 BF16 **59/64** vs TP2 W8 **57/64**. These are A-grade
+values backed by the R6 server logs and quality matrix, not new GPU measurements. Model
+loading time rose from about 8 s to about 47 s because of quantization work; the memory
+value is not a latency improvement. The R7 TP2 W8 G32 saturation task was skipped due
+to stale telemetry.

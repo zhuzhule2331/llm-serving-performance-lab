@@ -1,0 +1,15 @@
+{
+  "source": "R7 DP2_W8_COST_SAT_G32/route_cost_contract.json",
+  "formula": "1+prompt_tokens/512; historical observed or text tokenizer; new image median proxy",
+  "cost_count": 384,
+  "min": 1.060546875,
+  "max": 5.759765625,
+  "median": 1.912109375,
+  "new_image_cost_proxy": 1.912109375,
+  "semantics": "R7_CLIENT_INFLIGHT_COST_NOT_KV_CACHE_AWARE",
+  "notes": [
+    "Costs are per sample id; no raw prompt text is included.",
+    "New images use the median historical image cost proxy, not measured new-image tokens.",
+    "The router reads no KV occupancy, prefix locality, queue depth, or vision-encoder cost."
+  ]
+}

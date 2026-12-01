@@ -15,18 +15,22 @@ single-GPU work intact.
 
 | Observation | Scope |
 |---|---|
-| TP2 W8 loading 8.49 → 5.96 GiB/rank; logical KV 142,384 → 179,232 | R6 record (H) |
-| TP2 W8 + G16 text: C=8 104.89 → 302.62 tok/s; C=16 181.28 → 393.55 | R6; includes Graph-range expansion |
+| TP2 W8 loading 8.49 → 5.96 GiB/rank; logical KV 142,384 → 179,232 | R6 logs (A) |
+| TP2 same-G16 pure W8 text: C=8 230.1965 → 302.6170 tok/s; C=16 322.9091 → 393.5454 | R6 raw archive; 18/20 gate |
 | R7 DP2 W8 RR G32 text C=64: 509.06 tok/s; TP1 W8 G32: 347.05 | Same R7 protocol; different topology |
 | R7 mixed C=32 RR → COST: 239.45 → 266.25 tok/s | 1.112×; workload-dependent |
+| R6 archive: 236/236 artifact hashes; 11 PASS / 1 SKIPPED | R6 raw archive verified |
 | R7 tasks: 11 PASS / 4 SKIPPED; 20,480 formal requests | R7 aggregate evidence |
 
 ![TP2 throughput](multi_gpu/figures/fig_tp2_w8_g16.svg)
 
-The communication microbenchmark's custom V3 improved its own V1 by 38.35%–46.42%, but NCCL
-was faster in all eight same-program configurations. R7's NCCL ablation did not pass its
-model-level gate. The 40K result is synthetic split-layer **inference capacity**, not training
-Context Parallel. Read [`multi_gpu/docs/limitations.md`](multi_gpu/docs/limitations.md) before
+The old `104.89 → 302.62` / `181.28 → 393.55` framing mixed an R5 BF16 baseline with an
+R6 W8+G16 run; it is no longer the headline. The R6 same-G16 arms isolate the W8 change.
+The communication microbenchmark's custom V3 improved its own V1 by 38.35%–46.42%, but
+NCCL was faster in all eight same-program configurations. MG02/MG03 source is recovered
+but runtime identity is unverified. R7's NCCL ablation did not pass its model-level gate.
+The 40K result is synthetic split-layer **inference capacity**, not training Context
+Parallel. Read [`multi_gpu/docs/limitations.md`](multi_gpu/docs/limitations.md) before
 quoting any number.
 
 ## Featured Project: Qwen3-VL Single-GPU Inference Optimization

@@ -27,6 +27,15 @@
     "sha256": "815933fba975ca70cf8ab2f37890eb34b3e3eb09b67f272475de4456ecfd676a",
     "raw_corpus_included": false
   },
+  "r6": {
+    "archive_sha256": "b84dc5e41ffa022a19e13f2410340a4855b2a0d5dad7b0e27e755bb23cae6fef",
+    "artifact_sha256_entries": 236,
+    "artifact_checks_passed": 236,
+    "artifact_checks_failed": 0,
+    "tasks_total": 12,
+    "pass": 11,
+    "skipped": 1
+  },
   "r7": {
     "tasks_total": 15,
     "pass": 11,
@@ -38,8 +47,11 @@
     "formal_requests_total": 32000
   },
   "notes": [
+    "R6 aggregate and runtime evidence is A-grade after 236/236 artifact hash verification; R5 raw archive remains absent.",
+    "MG02/MG03 source recovered; runtime identity is unverified and communication data remains H-grade.",
     "R7 lightweight evidence only; raw corpus, model weights, Nsight SQLite and large reports are not in Git.",
     "Three context tasks skipped for n<8 admitted real cases.",
-    "TP2 W8 G32 skipped after telemetry temperature stale; not an OOM conclusion."
+    "TP2 W8 G32 skipped after telemetry temperature stale; not an OOM conclusion.",
+    "The local R7 container is 245,004,235 bytes, not 223 GB."
   ]
 }

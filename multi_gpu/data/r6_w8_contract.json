@@ -1,0 +1,8 @@
+{
+  "original_launch_path": "<SERVER_LAUNCH_JSON>",
+  "launch_sha256": "874394d8944f75362dcf57b32f6335da6a63bffd75bfd7ee8faf377b9dc58b21",
+  "plugin": "<SERVER_PLUGIN>",
+  "plugin_sha256": "686b7e5b94c75658603da5b04d48f0193f330bb95334c07fb733be46163f004b",
+  "cmd_model": "<MODEL_SNAPSHOT>",
+  "cwd": "<SERVER_CWD>"
+}

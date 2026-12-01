@@ -2,9 +2,18 @@
 
 ## Status
 
-The original MG02/MG03 communication source is **not present** in the final R7 archive.
-This directory therefore contains a read-only aggregate table and a CPU metrics helper,
-not a claimed reconstruction of the custom AllReduce.
+The final R7 archive did not include the MG02/MG03 source tree. The private release
+supplement now supplies recovered source under [`source/`](source/README.md):
+
+- MG02 generator, NCCL pair driver and standalone NCCL microbenchmark;
+- MG03 native CUDA worker, PyTorch worker and queue driver;
+- launcher payload verification for the three MG03 files.
+
+This is partial recovery. The private MG02 `custom.cu`/`watch.py` baseline and original
+run `source_sha256.txt` are absent, so MG02 is
+`SOURCE_RECOVERED_RUNTIME_HASH_UNVERIFIED`. MG03 source and launcher payloads match, but
+no GPU log/result is present, so it is `SOURCE_PAYLOAD_VERIFIED_RUNTIME_UNVERIFIED`.
+The communication table remains H-grade.
 
 ## What was measured
 
@@ -17,8 +26,8 @@ not a claimed reconstruction of the custom AllReduce.
   closest point was 1 MiB × 16, custom 251.05 µs vs NCCL 231.03 µs (8.67% slower).
 
 V3's 38.35%–46.42% P50 reduction is relative to its own V1 implementation, not to NCCL and
-not to model end-to-end latency. It is H-grade historical evidence because the original
-communication source and raw CSV are not in the final archive.
+not to model end-to-end latency. It is H-grade historical evidence because the raw
+controller log/run identity and original record CSV are not in the supplement.
 
 ## Public helper
 
@@ -37,5 +46,6 @@ PY
 
 - custom AllReduce beats NCCL;
 - a communication microbenchmark improvement is a model speedup;
+- MG03 produced an overlap speedup without a recovered GPU log;
 - host staging bandwidth is physical PCIe peak;
 - NCCL channel count or kernel name proves the exact wire path.

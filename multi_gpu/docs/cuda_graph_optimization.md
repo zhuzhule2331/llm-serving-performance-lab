@@ -9,10 +9,18 @@ The historical R6/R7 configurations used:
 - G32: `[1, 2, 4, 8, 16, 32]`;
 - no `torch.compile`; this is not a full compile result.
 
-TP2 W8 at G16 combines two changes relative to the TP2 BF16 baseline: rank-local W8 and a
-larger capture range. The reported **104.89 → 302.62 tok/s at C=8** and **181.28 → 393.55
-tok/s at C=16** must not be attributed to the quantization kernel alone. The R6 record
-explicitly contains the under-captured baseline.
+The clean comparison is **within R6 at the same G16 capture range**: TP2 BF16 G16 versus
+TP2 W8 G16. C=8 is **230.1965 → 302.6170 tok/s** and C=16 is
+**322.9091 → 393.5454 tok/s**; 18 of 20 workload/concurrency combinations pass the
+two-wave gate. The exceptions are image C=16 and text C=2.
+
+Do not use the old `104.89 → 302.62` / `181.28 → 393.55` framing as a pure-W8 result:
+it compared an R5 BF16 baseline with an R6 W8+G16 run and mixed quantization with
+Graph-range expansion. The under-captured W8 row remains only as a diagnostic.
+
+R6 server logs show `Graph capturing finished` for both TP2 workers (5/5 capture, about
+0.12 GiB), but that is an initialization fact, not proof that every request replayed the
+intended graph.
 
 ## Why Graph matters at higher concurrency
 

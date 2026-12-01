@@ -10,8 +10,10 @@ PYTHONPATH=. python -m unittest discover -s tests -v
 python scripts/make_figures.py
 ```
 
-Expected: 9 tests pass and seven SVG files are regenerated. These checks cover shape algebra,
-cost-router behavior, CSV schema, source hashes, communication ratios and figure presence.
+The current suite also checks the recovered source manifest, the R6 pure-W8 gate, the
+actual R7 router semantics and the TP2 W8 dependency hashes. It regenerates seven SVG
+files. These checks cover shape algebra, cost-router behavior, CSV schema, source hashes,
+communication ratios and figure presence.
 
 ## Historical GPU prerequisites
 
@@ -20,7 +22,9 @@ snapshot and the frozen corpus. None of these are downloaded or launched by this
 
 ## What cannot be repeated here
 
-The original 223 GB research archive was not copied or unpacked. The 245 MB local R7 archive
-was treated as a source container; only small source/summary members were selected. The full
-model weights, corpus, raw Nsight SQLite and R5/R6 archive are not present. Do not present a
-CPU audit pass as a historical GPU result.
+The original 223 GB size claim was wrong. The local R7 container is 245,004,235 bytes
+(about 234 MiB / 245 MB) and was treated as a source container; only small
+source/summary members were selected. The R6 archive was verified privately (236/236
+artifact hashes) and its selected aggregate/log evidence is public, but the full R6
+archive, model weights, raw corpus, raw Nsight SQLite and the R5 raw archive are not
+present. Do not present a CPU audit pass as a historical GPU result.

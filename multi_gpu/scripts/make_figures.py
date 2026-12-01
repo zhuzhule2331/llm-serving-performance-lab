@@ -66,11 +66,11 @@ def fig_tp2():
     ax.set_xticks(list(x), cs)
     ax.set_ylabel("Output throughput (tok/s)")
     ax.set_xlabel("Client concurrency")
-    ax.set_title("TP2 text throughput: quantization + Graph capture range")
+    ax.set_title("TP2 text throughput: same-G16 pure W8 ablation")
     ax.legend(frameon=False, loc="upper left")
     ax.set_ylim(0, 430)
-    provenance(fig, "Source: data/r6_tp2_text.csv (H: R5–R6 record; raw R6 archive absent). "
-                    "The jump includes both W8 and Graph-range expansion; not a kernel-only speedup.")
+    provenance(fig, "Source: data/r6_tp2_text.csv (A: R6 archive, 236/236 artifact hashes). "
+                    "BF16 G16 vs W8 G16: 18/20 gate; C=8 230.1965→302.6170, C=16 322.9091→393.5454.")
     save(fig, "fig_tp2_w8_g16.svg")
 
 
@@ -118,8 +118,9 @@ def fig_memory():
     axes[1].set_ylabel("Logical KV tokens (thousands)")
     axes[1].set_title("Logical KV capacity")
     fig.suptitle("TP2 W8 memory and KV accounting", y=1.02)
-    provenance(fig, "Source: data/r6_memory_kv.csv (H: R5–R6 record). Model-loading values, not total process memory; "
-                    "KV is logical capacity, not concurrency. DP2 is two replicas.")
+    provenance(fig, "Source: data/r6_memory_kv.csv (A: R6 server logs; TP1_BF16 remains H). "
+                    "Model-loading values, not total process memory; KV is logical capacity, not concurrency. "
+                    "DP2 is two independent replicas.")
     save(fig, "fig_memory_kv.svg")
 
 
@@ -143,7 +144,7 @@ def fig_comm():
     ax.set_xlabel("Message size (16-step dependent batch)")
     ax.set_title("MG02 communication microbenchmark")
     ax.legend(frameon=False)
-    provenance(fig, "Source: data/communication_mg02.csv (H: MG02 record; original CSV/source absent). "
+    provenance(fig, "Source: data/communication_mg02.csv (H: MG02 record; source recovered, runtime hash unverified). "
                     "Custom V3 vs V1 is a microbenchmark result, not a model speedup. NCCL was faster at every point.")
     save(fig, "fig_communication.svg")
 
@@ -164,7 +165,7 @@ def fig_pp():
     ax.set_xlabel("Client concurrency")
     ax.set_title("PP2 text throughput by layer partition")
     ax.legend(frameon=False, loc="upper left")
-    provenance(fig, "Source: data/pp_stage_text.csv (16/20 and 20/16: A, R7 matrix; 18/18: H, R6 record). "
+    provenance(fig, "Source: data/pp_stage_text.csv (16/20 and 20/16: A, R7 matrix; 18/18: A, R6 matrix). "
                     "Different batches; not a strict ABBA ranking. 16/20 and 20/16 gate: 0/20 each.")
     save(fig, "fig_pp_stage.svg")
 
