@@ -226,6 +226,96 @@ def matrix_footprint(d):
     return dict(rows=rows,requests=req,prompt=pt,completion=ct,total=pt+ct)
 
 
+def wl_home_table(closed_wl,r6_wl,r7_wl):
+    """Homepage workload summary; all lengths are derived from the frozen CSVs."""
+    rows=[]
+    for w in ['TEXT','IMAGE']:
+        cr=[x for x in closed_wl if x['load']==w]
+        req=sum(x['req'] for x in cr); pt=sum(x['pt'] for x in cr); ct=sum(x['ct'] for x in cr)
+        rows.append(['09C2 / 09C3',w,f(pt/req),f(ct/req,0),f'{req:,}'])
+    for x in r6_wl:
+        rows.append(['R6',x['load'],f(x['avg_in']),f(x['avg_out'],0),f"{x['req']:,}"])
+    for x in r7_wl:
+        rows.append(['R7 saturation',x['load'],f(x['avg_in']),f(x['avg_out'],0),f"{x['req']:,}"])
+    return table(['Protocol','Workload','Avg input tokens','Fixed output tokens','Formal requests (executed)'],rows)
+
+
+def admission_bins(root):
+    """Read the R7 admission-bin definitions from the frozen supervisor reference."""
+    rel=M+'/benchmarks/reference/mg04_supervisor.py.txt'
+    p=root/rel
+    if not p.is_file() or p.is_symlink() or not p.resolve().is_relative_to(root): fail('Missing/unsafe admission-bin source: '+rel)
+    if p.read_bytes()!=git(root,'show','HEAD:'+rel): fail('Admission-bin source differs from HEAD: '+rel)
+    txt=p.read_text(encoding='utf-8')
+    sat=re.search(r'^SAT_BINS\s*=.*$',txt,re.M); ctx=re.search(r'^CTX_BINS\s*=.*$',txt,re.M)
+    if not sat or not ctx: fail('Admission bin definitions missing: '+rel)
+    return sat.group(0).strip(),ctx.group(0).strip()
+
+
+# JOINT-02 class SLO recovered from the local historical archive
+# (sched07f23_weighted_admission.py; not bundled in this repository).
+JOINT02_WINDOW_S=40
+JOINT02_KINDS=(('image',32,1000,2500),('short_text',24,1000,3000),('long_text',12,4000,6500),('long_output',12,1500,10000))
+JOINT02_ARCHIVE_SHA='dcc12f56500660ce0ce07c38588fb744cc0d4afa26e53869eefa826597285d29'
+JOINT02_ARCHIVE_REL='03-作品集/单卡推理优化/raw_archive/source_tree/vlm_teaching_lab/perf_lab/sched07f23_weighted_admission.py'
+
+
+def slo_source(root):
+    """Load the real Final Auto SLO constant and decision/aggregation lines."""
+    rel=S+'/scripts/kernel01_final_auto.py'
+    p=root/rel
+    if not p.is_file() or p.is_symlink() or not p.resolve().is_relative_to(root): fail('Missing/unsafe SLO source: '+rel)
+    raw=p.read_bytes()
+    if raw!=git(root,'show','HEAD:'+rel): fail('SLO source differs from HEAD: '+rel)
+    txt=raw.decode('utf-8')
+    sat=re.search(r'^SLO = dict\([^\n]*\)$',txt,re.M)
+    if not sat: fail('SLO constant missing: '+rel)
+    lines=txt.splitlines()
+    def one(needle):
+        hits=[(i+1,l.strip()) for i,l in enumerate(lines) if needle in l]
+        if len(hits)!=1: fail('SLO code line missing/ambiguous: '+needle)
+        return hits[0]
+    dec=one("r['slo']=r['offered_ttft_ms']")
+    agg=one('result=dict(rate=rate')
+    vals=dict(re.findall(r'(\w+)=(\d+)',sat.group(0)))
+    return dict(path=rel,slo_line=sat.group(0).strip(),slo=vals,dec_line=dec[0],dec_text=dec[1],agg_line=agg[0],agg_text=agg[1],blob=blob(raw),sha=sha256(raw))
+
+
+def joint02_archive_status():
+    """Verify the local archived JOINT-02 thresholds when the archive is present.
+    The public repository does not bundle this archive; absence is not an error."""
+    p=Path('/home/ab123456/find_work')/JOINT02_ARCHIVE_REL
+    if not p.is_file(): return dict(available=False,sha=JOINT02_ARCHIVE_SHA,path=JOINT02_ARCHIVE_REL)
+    raw=p.read_bytes()
+    if sha256(raw)!=JOINT02_ARCHIVE_SHA: fail('JOINT-02 archive hash mismatch')
+    txt=raw.decode('utf-8')
+    for kind,n,ttft,e2e in JOINT02_KINDS:
+        if f'"{kind}": ({ttft}, {e2e})' not in txt: fail('JOINT-02 threshold mismatch: '+kind)
+        if f'assert trace.count("{kind}") == {n}' not in txt: fail('JOINT-02 trace count mismatch: '+kind)
+    return dict(available=True,sha=JOINT02_ARCHIVE_SHA,path=JOINT02_ARCHIVE_REL)
+
+
+def joint_stats(d):
+    """J0/J4/J7 aggregates from the frozen JOINT-02 CSV; headline identity is asserted."""
+    def stats(cfg):
+        rows=[r for r in d['joint'] if r['config']==cfg]
+        if len(rows)!=2: fail('JOINT window count mismatch: '+cfg)
+        offered=sum(int(r['offered']) for r in rows); rejected=sum(int(r['rejected']) for r in rows)
+        return dict(offered=offered,rejected=rejected,slo=sum(int(r['slo_passed']) for r in rows),
+            window=sum(float(r['window_goodput']) for r in rows)/len(rows))
+    j0,j4,j7=stats('J0'),stats('J4'),stats('J7')
+    for x in (j0,j4,j7): x['slo_pct']=100*x['slo']/x['offered']
+    j4['x']=j4['window']/j0['window']; j7['x']=j7['window']/j0['window']
+    if (j7['rejected'],round(j7['slo_pct'],3),round(j7['x'],4),j4['rejected'],round(j4['slo_pct'],1),round(j4['x'],2))!=(27,83.125,8.0625,0,85.0,8.0): fail('JOINT headline identity check failed')
+    return j0,j4,j7
+
+
+def joint02_table():
+    total=sum(k[1] for k in JOINT02_KINDS)
+    return table(['Class','Traffic share','Requests / 40 s window','TTFT SLO (ms)','E2E SLO (ms)'],
+        ([[k, f'{100*n/total:.0f}%', str(n), f'≤{t}', f'≤{e}'] for k,n,t,e in JOINT02_KINDS]))
+
+
 def svg_workload_lengths(closed,r6,r7):
     # Average input tokens per request; grouped by experiment protocol, zero-based axis.
     W=1080; H=430; left=64; bottom=332; chart_h=222; top=104
@@ -260,8 +350,9 @@ def svg_workload_lengths(closed,r6,r7):
     s.append('</g></svg>\n');return ''.join(s)
 
 
-def build(d,meta):
+def build(d,meta,root):
     out={}; sp,tp,dp=getpairs(d); closed_wl,closed_tot,r6_wl,r7_wl,r7old=wl_tables(d); fp=matrix_footprint(d)
+    slosrc=slo_source(root); j0,j4,j7=joint_stats(d); joint02_archive_status()
     single=S+'/docs/latency_benchmark.md'; single_round=S+'/docs/latency_rounds.md'; multi=M+'/docs/latency_benchmark.md'; r6all=M+'/docs/latency_r6_full.md'; r7all=M+'/docs/latency_r7_full.md'; overview=D+'/README.md'; legacy=D+'/historical_latency.md'; op=S+'/docs/latency_open_loop.md'
     pass_n=sum(r['pass_gate'].lower()=='true' for r in d['gate'])
     if pass_n!=18: fail('R6 gate count mismatch')
@@ -281,7 +372,22 @@ def build(d,meta):
     for e in ['09C2','09C3']:
         out[single_round]+=f'## {e} phases\n\n'+rawtable(with_len([r for r in d['phases'] if r['experiment']==e]),['round','arm','workload','concurrency','requests','prompt_tokens_total','output_tokens_total','avg_in_len','avg_out_len'],S_MET,MET_LABEL)
     out[single_round]+='## Final Auto fixed-concurrency (current)\n\n'+rawtable(with_len(d['final']),['job','workload','concurrency','requests','prompt_tokens_total','output_tokens_total','avg_in_len','avg_out_len'],S_MET,MET_LABEL)+'The incomplete unlocked run is excluded.\n'
-    out[op]='# Open-loop SLO and goodput / 开环负载\n\nFinal Auto: each offered rate runs for 20 s, 20% image, max 32 outstanding. SLO: TTFT ≤500 ms, TPOT ≤40 ms/token, E2E ≤3000 ms, max SSE content gap ≤250 ms. Client waiting is included. Public tables retain counts, not exact per-request latency; no TTFT/TPOT percentiles are inferred.\n\n'+table(['job','offered req/s','offered','success','rejected','SLO good','within window','SLO %','window req/s','cohort req/s'],([r[k] for k in ['job','rate','offered','success','rejected','good','within']]+[f(float(r['slo_fraction'])*100),f(r['window_goodput']),f(r['cohort_goodput'])] for r in d['open']))+'Source: '+source(op,'open')+'.\n\n## JOINT-02 (separate protocol)\n\n2 req/s × 40 s per window, two windows per configuration; mixed trace and class-specific SLO. Window goodput counts completed-in-window SLO requests; offered SLO includes drain; rejections/timeouts remain in denominator.\n\n'+table(['Config','Phase','Variant','Budget','Policy','Offered','Rejected','Timeouts','SLO passed','Window goodput','Cohort goodput'],([r[k] for k in ['config','phase','variant','budget','policy','offered','rejected','timeouts','slo_passed']]+[f(r['window_goodput'],4),f(r['cohort_goodput'],4)] for r in d['joint']))+'Source: '+source(op,'joint')+' · '+pathlink(op,S+'/docs/benchmark_protocol.md','protocol')+'. No reconstructed latency percentiles.\n'
+    op_slo=('## Final Auto SLO (20 s windows)\n\n'
+      'Each offered rate runs for 20 s, 20% image, max 32 outstanding; client waiting is included. Source: '+pathlink(op,slosrc['path'],'scripts/kernel01_final_auto.py')+' (blob `'+slosrc['blob'][:12]+'…`, sha256 `'+slosrc['sha'][:16]+'…`; decision line '+str(slosrc['dec_line'])+', aggregation line '+str(slosrc['agg_line'])+').\n\n'
+      'SLO constant (verbatim):\n\n```python\n'+slosrc['slo_line']+'\n```\n\n'
+      +table(['SLI','Threshold','Decision input'],[
+        ['TTFT','≤'+slosrc['slo']['ttft_ms']+' ms','offered TTFT includes client queue'],
+        ['TPOT','≤'+slosrc['slo']['tpot_ms']+' ms/token','client SSE estimate'],
+        ['E2E','≤'+slosrc['slo']['e2e_ms']+' ms','offered E2E includes queue'],
+        ['Max SSE content gap','≤'+slosrc['slo']['max_content_gap_ms']+' ms','max inter-content gap']])
+      +'Per-request decision (verbatim):\n\n```python\n'+slosrc['dec_text']+'\n```\n\n'
+      'Goodput aggregation (verbatim):\n\n```python\n'+slosrc['agg_text']+'\n```\n\n'
+      '**Metric distinctions.** SLI: measured latency/throughput quantity (TTFT, TPOT, E2E, content gap). Per-request SLO decision: threshold check on one request. Offered SLO Attainment: SLO-good / all offered requests, including rejections, timeouts and errors. Window Goodput: SLO-good requests completed inside the window / window seconds (20 s here). Cohort Goodput: SLO-good / (window + drain). Relative performance gate: paired throughput/latency-ratio test across matched runs (R6/R7), not an absolute SLO. 20 s windows only; no production 99%/99.9% long-run guarantee is validated.\n\n')
+    op_joint=('## JOINT-02 (separate protocol)\n\n2 req/s × 40 s per window, 80 requests per window, two windows per configuration; mixed trace and class-specific SLO. Window goodput counts completed-in-window SLO requests; offered SLO includes drain; rejections/timeouts remain in denominator.\n\n'
+      '### Class SLO thresholds\n\n'+joint02_table()+
+      'Thresholds and decision/aggregation code were recovered from the local historical archive `'+JOINT02_ARCHIVE_REL+'` (SHA256 `'+JOINT02_ARCHIVE_SHA+'`; not bundled in this repository). Decision and aggregation logic (reformatted from the archived source):\n\n```python\nttft_slo, e2e_slo = SLO[item["kind"]]\n\nslo_pass = (\n    valid\n    and ttft <= ttft_slo\n    and e2e <= e2e_slo\n)\n```\n\n```python\n"window_goodput": round(\n    sum(r["within_window"] for r in good)\n    / window_s, 5\n),\n"cohort_goodput": round(\n    len(good) / duration, 5\n),\n```\n\nRecovery status: threshold values (1000/2500, 1000/3000, 4000/6500, 1500/10000 ms) and the decision/aggregation functions were recovered and hash-checked. **The original rationale for choosing these threshold values was not found in the local archive; it is not reconstructed, and no post-hoc justification is presented as historical evidence.**\n\n'
+      'J7 vs J0: '+f(j7['x'])+'× Window Goodput ('+f(j7['window'],4)+' vs '+f(j0['window'],4)+' req/s), '+str(j7['rejected'])+'/'+str(j7['offered'])+' actively rejected, '+f(j7['slo_pct'],3)+'% offered SLO. J4: '+str(j4['rejected'])+' rejected, '+f(j4['slo_pct'],2)+'% offered SLO, '+f(j4['x'])+'× Window Goodput. 40 s windows only; not long-term capacity.\n\n')
+    out[op]='# Open-loop SLO and goodput / 开环负载\n\n'+op_slo+'## Final Auto open-loop table\n\n'+table(['job','offered req/s','offered','success','rejected','SLO good','within window','SLO %','window req/s','cohort req/s'],([r[k] for k in ['job','rate','offered','success','rejected','good','within']]+[f(float(r['slo_fraction'])*100),f(r['window_goodput']),f(r['cohort_goodput'])] for r in d['open']))+'Source: '+source(op,'open')+'.\n\n'+op_joint+'### All JOINT-02 windows\n\n'+table(['Config','Phase','Variant','Budget','Policy','Offered','Rejected','Timeouts','SLO passed','Window goodput','Cohort goodput'],([r[k] for k in ['config','phase','variant','budget','policy','offered','rejected','timeouts','slo_passed']]+[f(r['window_goodput'],4),f(r['cohort_goodput'],4)] for r in d['joint']))+'Source: '+source(op,'joint')+' · '+pathlink(op,S+'/docs/benchmark_protocol.md','protocol')+'. No reconstructed latency percentiles.\n'
     wl_multi=('## Workload characterization\n\n'
       'Execution totals are summed from the aggregate matrices `r6_matrix.csv` and `r7_saturation_matrix.csv` only. The R6 gate table, the R7 comparison table and per-round tables are derived subsets and are not added again. Completion tokens use the frozen protocol length (32 output tokens per request, '+pathlink(multi,M+'/docs/benchmark_methodology.md','methodology')+'); the aggregate CSVs store prompt totals but no completion column.\n\n'
       '### R6 fixed-concurrency pool\n\n'+wl_multi_table(r6_wl)+
@@ -311,9 +417,22 @@ def build(d,meta):
                     line.extend([f(statistics.mean(vals)),f(quant(vals,.5)),f(quant(vals,.95))] if vals else ['—']*3)
                 rr.append(line)
         out[legacy]+=f'### {key}\n\n'+table(['Group','Value','n','TTFT mean','TTFT P50','TTFT P95','TPOT mean','TPOT P50','TPOT P95','E2E mean','E2E P50','E2E P95'],rr)+'Source: '+source(legacy,key)+'.\n\n'
-    heads=[('Single GPU B1→B2 TEXT C1',ss,S_MET),('Single GPU B1→B2 TEXT C8',sc8,S_MET),('TP2 BF16→W8 G16 TEXT C8',tc8,M_MET),('DP2 RR→COST G32 mixed C32',dm,M_MET)]
+    tl8=next(x for x in tp if x[0]=='long C8')
+    ti8=next(x for x in tp if x[0]=='image C8')
+    heads=[('Single GPU B1→B2 TEXT C1',ss,S_MET,'s'),('Single GPU B1→B2 TEXT C8',sc8,S_MET,'s'),
+           ('TP2 BF16→W8 G16 TEXT C8',tc8,M_MET,'m'),('TP2 BF16→W8 long C8',tl8,M_MET,'m'),
+           ('TP2 BF16→W8 image C8',ti8,M_MET,'m'),('DP2 RR→COST G32 mixed C32',dm,M_MET,'m')]
+    def head_meta(a,kind):
+        req=int(a['requests'])
+        pin=int(a['prompt_tokens_total']) if kind=='s' else int(a['prompt_tokens'])
+        pout=int(a['output_tokens_total']) if kind=='s' else req*R6_OUT
+        return f(pin/req), f(pout/req,0), a['concurrency']
     def highlights():
-        return table(['Comparison','Output tok/s','TTFT P95 (ms)','TPOT P95 (ms/tok)','E2E P95 (ms)'],[[name]+[f(a[k])+' → '+f(b[k])+' ('+delta(a[k],b[k])+')' for k in [keys[6],keys[1],keys[3],keys[5]]] for name,(_,a,b),keys in heads])
+        rows=[]
+        for name,(_,a,b),keys,kind in heads:
+            ai,ot,cc=head_meta(a,kind)
+            rows.append([name,cc,ai,ot]+[f(a[k])+' → '+f(b[k])+' ('+delta(a[k],b[k])+')' for k in [keys[6],keys[1],keys[3],keys[5]]])
+        return table(['Comparison','Concurrency','Avg Input Tokens','Output Tokens','Output tok/s','TTFT P95 (ms)','TPOT P95 (ms/tok)','E2E P95 (ms)'],rows)
     wl_rows=([x['exp']+' '+x['load'],f(x['avg_in']),f(x['avg_out']),x['req'],x['pt'],x['ct']] for x in closed_wl)
     wl_rows=list(wl_rows)+[[('R6 '+x['load']),f(x['avg_in']),f(x['avg_out']),x['req'],x['pt'],x['ct']] for x in r6_wl]+[[('R7 sat '+x['load'].replace('sat_','')),f(x['avg_in']),f(x['avg_out']),x['req'],x['pt'],x['ct']] for x in r7_wl]
     wl_overview='## Workload characterization\n\n![Average input length by experiment workload](workload_lengths.svg)\n\n'+table(['Experiment workload','Avg input (tok/req)','Avg output (tok/req)','Formal requests (executed)','Prompt tokens (executed)','Completion tokens (executed)'],wl_rows)+'Execution requests repeat fixed pools: R6 replays four 32-entry pools; R7 saturation replays four 128-entry pools. Frozen-pool entries, G16/G32 configurations and admission bins are in '+pathlink(overview,multi,'the multi-GPU report')+'. Totals are not re-added from per-round, gate or comparison tables; 09C2/09C3 cannot be reconstructed as frozen-pool entries from the aggregate CSV.\n\n'
@@ -343,14 +462,51 @@ def replace_block(old,block,anchor):
 
 
 def plan(root,d,meta):
-    out,highlights,single_table,multi_table=build(d,meta)
+    out,highlights,single_table,multi_table=build(d,meta,root)
     out[D+'/generate.py']=Path(__file__).read_text(encoding='utf-8')
     closed_wl,closed_tot,r6_wl,r7_wl,r7old=wl_tables(d)
     r6d={x['load']:x for x in r6_wl}; r7d={x['load']:x for x in r7_wl}
-    r6_min=min(x['avg_in'] for x in r6_wl); r6_max=max(x['avg_in'] for x in r6_wl)
-    r7_min=min(x['avg_in'] for x in r7_wl); r7_max=max(x['avg_in'] for x in r7_wl)
-    wl_root=('Workload lengths differ by protocol (input tokens/request): 09C2/09C3 TEXT '+f(closed_wl[0]['avg_in'])+', IMAGE '+f(closed_wl[1]['avg_in'])+'; R6 '+f(r6_min)+'–'+f(r6_max)+'; R7 saturation '+f(r7_min)+'–'+f(r7_max)+'; R6/R7 output 32 tokens. R7 admission bins are selection ranges, not sample min/max; see the workload tables.',
-      '工作负载长度因协议而异（输入 token/请求）：09C2/09C3 TEXT '+f(closed_wl[0]['avg_in'])+'、IMAGE '+f(closed_wl[1]['avg_in'])+'；R6 '+f(r6_min)+'–'+f(r6_max)+'；R7 饱和 '+f(r7_min)+'–'+f(r7_max)+'；R6/R7 输出 32 token。R7 准入区间为筛选范围，不是样本 min/max；详见工作负载表。')
+    fp=matrix_footprint(d)
+    wl_home=wl_home_table(closed_wl,r6_wl,r7_wl)
+    satb,ctxb=admission_bins(root)
+    scale=('Scale: '+f"{fp['rows']:,}"+' aggregate performance rows, '+f"{fp['requests']:,}"+' formal request executions, and '+f"{fp['total']/1e6:.2f}"+'M cumulative input+output tokens across the 09C2, 09C3, R6 and R7 public aggregate matrices (executed workload; not a cross-pool Sample-ID de-duplicated measure).',
+      '规模：'+f"{fp['rows']:,}"+' 行聚合性能记录、'+f"{fp['requests']:,}"+' 条请求执行记录、'+f"{fp['total']/1e6:.2f}"+'M 累计输入输出 Token；范围仅 09C2、09C3、R6、R7 公开聚合矩阵（执行工作量，非跨池 Sample-ID 去重口径）。')
+    bins_note=('R7 saturation admission ranges in '+pathlink('README.md',M+'/benchmarks/reference/mg04_supervisor.py.txt','mg04_supervisor.py.txt')+': `'+satb+'`; `'+ctxb+'` (context family). These are selection (admission) bins, not measured sample minimum/maximum lengths; averages above are computed from CSV prompt totals. No cross-pool Sample-ID de-duplication is performed.',
+      'R7 饱和的筛选区间（'+pathlink('README.md',M+'/benchmarks/reference/mg04_supervisor.py.txt','mg04_supervisor.py.txt')+'）：`'+satb+'`；`'+ctxb+'`（context 家族）。这些是筛选（准入）区间，不是实测样本最小/最大长度；上表平均长度由 CSV prompt 总量计算。未做跨池 Sample-ID 去重。')
+    slosrc=slo_source(root); j0,j4,j7=joint_stats(d)
+    pass_n=sum(r['pass_gate'].lower()=='true' for r in d['gate'])
+    dp_pass=[r for r in d['r7cmp'] if r['base']=='DP2_W8_RR_SAT_G32' and r['test']=='DP2_W8_COST_SAT_G32']
+    dp_n=sum(r['pass_gate'].lower()=='true' for r in dp_pass)
+    if (pass_n,len(dp_pass),dp_n)!=(18,16,5): fail('Gate summary mismatch')
+    fa_table=table(['Final Auto SLO','Threshold','Window'],[
+      ['TTFT','≤'+slosrc['slo']['ttft_ms']+' ms','20 s'],
+      ['TPOT','≤'+slosrc['slo']['tpot_ms']+' ms/token','20 s'],
+      ['E2E','≤'+slosrc['slo']['e2e_ms']+' ms','20 s'],
+      ['Max SSE content gap','≤'+slosrc['slo']['max_content_gap_ms']+' ms','20 s']])
+    gate_table=table(['R6/R7 gate','Threshold','Scope'],[
+      ['Throughput speedup','≥1.05×','both waves'],
+      ['TTFT P95 ratio','≤1.10','both waves'],
+      ['TPOT P95 ratio','≤1.10','both waves'],
+      ['Observed pass','R6 '+str(pass_n)+'/20; R7 DP2 RR→COST '+str(dp_n)+'/'+str(len(dp_pass)),'paired runs']])
+    concept_table=table(['Concept','Definition'],[
+      ['SLI','measured latency/throughput quantity (TTFT, TPOT, E2E, content gap)'],
+      ['Per-request SLO decision','threshold check on one request'],
+      ['Offered SLO Attainment','SLO-good / all offered requests, including rejections and timeouts'],
+      ['Window Goodput','in-window SLO-good requests / window seconds'],
+      ['Cohort Goodput','SLO-good requests / (window + drain)'],
+      ['Relative performance gate','paired ratio test across matched runs (R6/R7), not an absolute SLO']])
+    slo_home=('### Service-Level Objectives and Performance Gates\n\n'
+      '**Final Auto absolute SLO** (20 s windows; `scripts/kernel01_final_auto.py`; all four must hold):\n\n'+fa_table+
+      '**JOINT-02 class SLO** (40 s windows, 2 req/s, 80 requests/window):\n\n'+joint02_table()+
+      '**R6/R7 relative regression gates**:\n\n'+gate_table+
+      '**Metric distinctions**:\n\n'+concept_table+
+      'J7 vs J0: '+f(j7['x'])+'× Window Goodput, '+str(j7['rejected'])+'/'+str(j7['offered'])+' actively rejected, '+f(j7['slo_pct'],3)+'% offered SLO; J4: '+str(j4['rejected'])+' rejected, '+f(j4['slo_pct'],2)+'% offered SLO, '+f(j4['x'])+'× Window Goodput. Only 20 s / 40 s test windows; no production 99%/99.9% long-run guarantee is validated. JOINT-02 threshold rationale is not recovered; see '+pathlink('README.md',S+'/docs/latency_open_loop.md','the open-loop report')+'.\n\n',
+      '### 服务质量目标与性能门禁\n\n'
+      '**Final Auto 绝对 SLO**（20 秒窗口；`scripts/kernel01_final_auto.py`；四项全部满足才算达标）：\n\n'+fa_table+
+      '**JOINT-02 分类 SLO**（40 秒窗口，2 req/s，80 请求/窗口）：\n\n'+joint02_table()+
+      '**R6/R7 相对回归门禁**：\n\n'+gate_table+
+      '**指标区分**：\n\n'+concept_table+
+      'J7 对 J0：'+f(j7['x'])+'× Window Goodput、'+str(j7['rejected'])+'/'+str(j7['offered'])+' 主动拒绝、'+f(j7['slo_pct'],3)+'% Offered SLO；J4：'+str(j4['rejected'])+' 拒绝、'+f(j4['slo_pct'],2)+'% Offered SLO、'+f(j4['x'])+'× Window Goodput。仅 20 秒 / 40 秒测试窗口，未验证生产级 99%/99.9% 长期承诺；JOINT-02 阈值制定依据未恢复，详见'+pathlink('README.md',S+'/docs/latency_open_loop.md','开环报告')+'。\n\n')
     wl_single=('Workload lengths (closed_loop.csv): TEXT '+f(closed_wl[0]['avg_in'])+' input / 48 output tokens per request; IMAGE '+f(closed_wl[1]['avg_in'])+' / 32. 09C2 = 490 formal requests (5 arms), 09C3 = 294 (3 arms); 49 requests per arm-block.',
       '工作负载长度（closed_loop.csv）：TEXT 每请求输入 '+f(closed_wl[0]['avg_in'])+'、输出 48 token；IMAGE '+f(closed_wl[1]['avg_in'])+' / 32。09C2 共 490 条正式请求（5 个 arm），09C3 294 条（3 个 arm）；每个 arm-block 49 条。')
     wl_multi=('Workload lengths: R6 text '+f(r6d['text']['avg_in'])+', long '+f(r6d['long']['avg_in'])+', image '+f(r6d['image']['avg_in'])+', mixed '+f(r6d['mixed']['avg_in'])+'; R7 saturation text '+f(r7d['sat_text']['avg_in'])+', long '+f(r7d['sat_long']['avg_in'])+', image '+f(r7d['sat_image']['avg_in'])+', mixed '+f(r7d['sat_mixed']['avg_in'])+'; all 32 output tokens per request. Execution totals repeat frozen workload pools; see the workload table. The saturation matrix mixes G16 and G32 graph-capture configurations; R7 admission bins are selection ranges, not sample min/max.',
@@ -368,7 +524,15 @@ def plan(root,d,meta):
         old=p.read_text(encoding='utf-8')
         heading='## 延迟与吞吐对照' if zh else '## Latency and throughput'
         if kind=='root':
-            block=heading+'\n\n'+highlights+('历史聚合指标：P95 为描述性结果。不同协议不可直接计算加速比；DP 混合负载 C32 的中位延迟有所上升。' if zh else 'Historical aggregate results; P95 is descriptive. No cross-protocol speedup claim. DP mixed C32 median latency increases.')+'\n\n'+wl_root[1 if zh else 0]+'\n\n'+pathlink(path,D+'/README.md','完整延迟矩阵、图表、实验口径' if zh else 'Full latency matrices, charts and measurement protocols')+'\n\n![09C2 latency]('+D+'/single_gpu.svg)\n\n![R6 TP2 latency]('+D+'/tp2.svg)\n'
+            wl_heading='\n\n### 实验工作负载\n\n' if zh else '\n\n### Benchmark Workloads\n\n'
+            block=(heading+'\n\n'+highlights
+              +('历史聚合指标：P95 为描述性结果。不同协议不可直接计算加速比；DP 混合负载 C32 的中位延迟有所上升。' if zh else 'Historical aggregate results; P95 is descriptive. No cross-protocol speedup claim. DP mixed C32 median latency increases.')
+              +'\n\n'+scale[1 if zh else 0]
+              +wl_heading+wl_home
+              +bins_note[1 if zh else 0]
+              +'\n\n'+slo_home[1 if zh else 0]
+              +pathlink(path,D+'/README.md','完整延迟矩阵、图表、实验口径' if zh else 'Full latency matrices, charts and measurement protocols')
+              +'\n\n![09C2 latency]('+D+'/single_gpu.svg)\n\n![R6 TP2 latency]('+D+'/tp2.svg)\n\n![Average input length]('+D+'/workload_lengths.svg)\n')
         elif kind=='single':
             block=heading+'\n\n'+single_table+('同 Compile + CUDA Graph，B1 → B2；短文本固定48输出 token、图文32。P95 为小样本描述性结果。' if zh else '09C2 B1 → B2, same Compile + CUDA Graph; TEXT 48 and IMAGE 32 output tokens. P95 is descriptive.')+' '+wl_single[1 if zh else 0]+'\n\n'+pathlink(path,S+'/docs/latency_benchmark.md','全部延迟结果' if zh else 'Full latency evidence')+' · '+pathlink(path,S+'/docs/latency_rounds.md','逐轮与复测' if zh else 'Per-round and Final Auto')+' · '+pathlink(path,S+'/docs/latency_open_loop.md','开环与 SLO' if zh else 'Open-loop and SLO')+'\n'
         else:
@@ -403,7 +567,11 @@ def main():
         p=root/path
         if not p.resolve().is_relative_to(root) or p.is_symlink():fail('Unsafe destination: '+path)
         if p.exists() and p.read_text(encoding='utf-8')==body:continue
-        if p.exists() and path not in readmes and args.apply:fail('Refusing to overwrite different existing generated file: '+path)
+        if p.exists() and path not in readmes and args.apply:
+            # Refresh a previously committed generated file, but never overwrite local edits.
+            try: head=git(root,'show','HEAD:'+path)
+            except subprocess.CalledProcessError: fail('Refusing to overwrite untracked existing generated file: '+path)
+            if p.read_bytes()!=head: fail('Refusing to overwrite locally modified generated file: '+path)
         changed.append(path)
     print(f'PASS pinned source blobs ({len(meta)}); planned views {len(out)}; differences {len(changed)}')
     for path in changed:print(('UPDATE ' if (root/path).exists() else 'ADD    ')+path)

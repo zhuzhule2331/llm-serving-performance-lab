@@ -12,22 +12,85 @@
 
 ## 延迟与吞吐对照
 
-| Comparison | Output tok/s | TTFT P95 (ms) | TPOT P95 (ms/tok) | E2E P95 (ms) |
-| --- | --- | --- | --- | --- |
-| Single GPU B1→B2 TEXT C1 | 37.07 → 58.68 (+58.3%) | 73.10 → 60.87 (-16.7%) | 27.37 → 16.25 (-40.6%) | 1356.92 → 824.21 (-39.3%) |
-| Single GPU B1→B2 TEXT C8 | 273.53 → 411.07 (+50.3%) | 163.71 → 100.64 (-38.5%) | 27.54 → 17.85 (-35.2%) | 1411.00 → 938.68 (-33.5%) |
-| TP2 BF16→W8 G16 TEXT C8 | 230.20 → 302.62 (+31.5%) | 507.28 → 422.83 (-16.6%) | 31.63 → 23.41 (-26.0%) | 1147.88 → 877.11 (-23.6%) |
-| DP2 RR→COST G32 mixed C32 | 239.45 → 266.25 (+11.2%) | 2989.82 → 2439.89 (-18.4%) | 199.42 → 112.48 (-43.6%) | 7820.36 → 4823.99 (-38.3%) |
+| Comparison | Concurrency | Avg Input Tokens | Output Tokens | Output tok/s | TTFT P95 (ms) | TPOT P95 (ms/tok) | E2E P95 (ms) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Single GPU B1→B2 TEXT C1 | 1 | 34.00 | 48 | 37.07 → 58.68 (+58.3%) | 73.10 → 60.87 (-16.7%) | 27.37 → 16.25 (-40.6%) | 1356.92 → 824.21 (-39.3%) |
+| Single GPU B1→B2 TEXT C8 | 8 | 33.50 | 48 | 273.53 → 411.07 (+50.3%) | 163.71 → 100.64 (-38.5%) | 27.54 → 17.85 (-35.2%) | 1411.00 → 938.68 (-33.5%) |
+| TP2 BF16→W8 G16 TEXT C8 | 8 | 190.03 | 32 | 230.20 → 302.62 (+31.5%) | 507.28 → 422.83 (-16.6%) | 31.63 → 23.41 (-26.0%) | 1147.88 → 877.11 (-23.6%) |
+| TP2 BF16→W8 long C8 | 8 | 1221.81 | 32 | 77.34 → 99.11 (+28.1%) | 2479.66 → 2005.74 (-19.1%) | 99.55 → 78.35 (-21.3%) | 3944.89 → 3099.85 (-21.4%) |
+| TP2 BF16→W8 image C8 | 8 | 474.53 | 32 | 107.41 → 122.49 (+14.0%) | 2052.39 → 1743.47 (-15.1%) | 61.50 → 58.96 (-4.1%) | 2738.08 → 2293.85 (-16.2%) |
+| DP2 RR→COST G32 mixed C32 | 32 | 590.93 | 32 | 239.45 → 266.25 (+11.2%) | 2989.82 → 2439.89 (-18.4%) | 199.42 → 112.48 (-43.6%) | 7820.36 → 4823.99 (-38.3%) |
 
 历史聚合指标：P95 为描述性结果。不同协议不可直接计算加速比；DP 混合负载 C32 的中位延迟有所上升。
 
-工作负载长度因协议而异（输入 token/请求）：09C2/09C3 TEXT 33.62、IMAGE 95.00；R6 190.03–1221.81；R7 饱和 328.98–1249.73；R6/R7 输出 32 token。R7 准入区间为筛选范围，不是样本 min/max；详见工作负载表。
+规模：452 行聚合性能记录、28,304 条请求执行记录、18.69M 累计输入输出 Token；范围仅 09C2、09C3、R6、R7 公开聚合矩阵（执行工作量，非跨池 Sample-ID 去重口径）。
+
+### 实验工作负载
+
+| Protocol | Workload | Avg input tokens | Fixed output tokens | Formal requests (executed) |
+| --- | --- | --- | --- | --- |
+| 09C2 / 09C3 | TEXT | 33.62 | 48 | 624 |
+| 09C2 / 09C3 | IMAGE | 95.00 | 32 | 160 |
+| R6 | text | 190.03 | 32 | 1,760 |
+| R6 | long | 1221.81 | 32 | 1,760 |
+| R6 | image | 474.53 | 32 | 1,760 |
+| R6 | mixed | 598.66 | 32 | 1,760 |
+| R7 saturation | sat_text | 328.98 | 32 | 4,096 |
+| R7 saturation | sat_long | 1249.73 | 32 | 4,096 |
+| R7 saturation | sat_image | 485.96 | 32 | 4,096 |
+| R7 saturation | sat_mixed | 590.93 | 32 | 4,096 |
+
+R7 饱和的筛选区间（[mg04_supervisor.py.txt](multi_gpu/benchmarks/reference/mg04_supervisor.py.txt)）：`SAT_BINS={'sat_text':(16,512),'sat_long':(768,3500)}`；`CTX_BINS={'ctx4k':(3072,4000),'ctx8k':(6144,8100),'ctx16k':(12288,16200),'ctx32k':(24576,32600)}`（context 家族）。这些是筛选（准入）区间，不是实测样本最小/最大长度；上表平均长度由 CSV prompt 总量计算。未做跨池 Sample-ID 去重。
+
+### 服务质量目标与性能门禁
+
+**Final Auto 绝对 SLO**（20 秒窗口；`scripts/kernel01_final_auto.py`；四项全部满足才算达标）：
+
+| Final Auto SLO | Threshold | Window |
+| --- | --- | --- |
+| TTFT | ≤500 ms | 20 s |
+| TPOT | ≤40 ms/token | 20 s |
+| E2E | ≤3000 ms | 20 s |
+| Max SSE content gap | ≤250 ms | 20 s |
+
+**JOINT-02 分类 SLO**（40 秒窗口，2 req/s，80 请求/窗口）：
+
+| Class | Traffic share | Requests / 40 s window | TTFT SLO (ms) | E2E SLO (ms) |
+| --- | --- | --- | --- | --- |
+| image | 40% | 32 | ≤1000 | ≤2500 |
+| short_text | 30% | 24 | ≤1000 | ≤3000 |
+| long_text | 15% | 12 | ≤4000 | ≤6500 |
+| long_output | 15% | 12 | ≤1500 | ≤10000 |
+
+**R6/R7 相对回归门禁**：
+
+| R6/R7 gate | Threshold | Scope |
+| --- | --- | --- |
+| Throughput speedup | ≥1.05× | both waves |
+| TTFT P95 ratio | ≤1.10 | both waves |
+| TPOT P95 ratio | ≤1.10 | both waves |
+| Observed pass | R6 18/20; R7 DP2 RR→COST 5/16 | paired runs |
+
+**指标区分**：
+
+| Concept | Definition |
+| --- | --- |
+| SLI | measured latency/throughput quantity (TTFT, TPOT, E2E, content gap) |
+| Per-request SLO decision | threshold check on one request |
+| Offered SLO Attainment | SLO-good / all offered requests, including rejections and timeouts |
+| Window Goodput | in-window SLO-good requests / window seconds |
+| Cohort Goodput | SLO-good requests / (window + drain) |
+| Relative performance gate | paired ratio test across matched runs (R6/R7), not an absolute SLO |
+
+J7 对 J0：8.06× Window Goodput、27/160 主动拒绝、83.125% Offered SLO；J4：0 拒绝、85.00% Offered SLO、8.00× Window Goodput。仅 20 秒 / 40 秒测试窗口，未验证生产级 99%/99.9% 长期承诺；JOINT-02 阈值制定依据未恢复，详见[开环报告](qwen3vl-single-gpu-inference/docs/latency_open_loop.md)。
 
 [完整延迟矩阵、图表、实验口径](docs/latency_benchmark/README.md)
 
 ![09C2 latency](docs/latency_benchmark/single_gpu.svg)
 
 ![R6 TP2 latency](docs/latency_benchmark/tp2.svg)
+
+![Average input length](docs/latency_benchmark/workload_lengths.svg)
 
 <!-- LATENCY_BENCHMARK_END -->
 
