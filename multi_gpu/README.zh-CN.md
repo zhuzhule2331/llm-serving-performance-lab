@@ -6,6 +6,21 @@ CPU 可复现检查、明确失败结果和来源映射，而不是一套可移�
 
 单卡项目仍在 [`../qwen3vl-single-gpu-inference/`](../qwen3vl-single-gpu-inference/README.md)。
 
+<!-- LATENCY_BENCHMARK_BEGIN -->
+
+## 延迟与吞吐对照
+
+| Workload / concurrency | TTFT P50 (ms) | TTFT P95 (ms) | TPOT P50 (ms/tok) | TPOT P95 (ms/tok) | E2E P50 (ms) | E2E P95 (ms) | Output tok/s |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| text C8 | 424.35 → 373.83 | 507.28 → 422.83 | 22.30 → 14.47 | 31.63 → 23.41 | 1117.85 → 829.92 | 1147.88 → 877.11 | 230.20 → 302.62 |
+| sat_mixed C32 | 922.38 → 1272.73 | 2989.82 → 2439.89 | 57.54 → 63.42 | 199.42 → 112.48 | 3068.38 → 3398.06 | 7820.36 → 4823.99 | 239.45 → 266.25 |
+
+第一行 R6 TP2 BF16 → W8，第二行 R7 DP2 RR → COST；不同协议。第二行改善尾延迟但中位延迟上升。 工作负载长度：R6 text 190.03、long 1221.81、image 474.53、mixed 598.66；R7 饱和 text 328.98、long 1249.73、image 485.96、mixed 590.93；输出均为 32 token/请求。执行总量重复冻结工作负载池，详见工作负载表。饱和矩阵混合 G16 与 G32 图捕获配置；R7 准入区间为筛选范围，不是样本最小/最大长度。
+
+[完整 TP/DP/PP 对照与矩阵](docs/latency_benchmark.md)
+
+<!-- LATENCY_BENCHMARK_END -->
+
 ## 结果快照
 
 | 方向 | 结果 | 口径 |

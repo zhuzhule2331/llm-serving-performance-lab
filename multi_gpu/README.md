@@ -11,6 +11,21 @@ The single-GPU project remains under
 projects share a model and an optimization vocabulary, but their performance protocols are
 not interchangeable.
 
+<!-- LATENCY_BENCHMARK_BEGIN -->
+
+## Latency and throughput
+
+| Workload / concurrency | TTFT P50 (ms) | TTFT P95 (ms) | TPOT P50 (ms/tok) | TPOT P95 (ms/tok) | E2E P50 (ms) | E2E P95 (ms) | Output tok/s |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| text C8 | 424.35 → 373.83 | 507.28 → 422.83 | 22.30 → 14.47 | 31.63 → 23.41 | 1117.85 → 829.92 | 1147.88 → 877.11 | 230.20 → 302.62 |
+| sat_mixed C32 | 922.38 → 1272.73 | 2989.82 → 2439.89 | 57.54 → 63.42 | 199.42 → 112.48 | 3068.38 → 3398.06 | 7820.36 → 4823.99 | 239.45 → 266.25 |
+
+First row: R6 TP2 BF16 → W8. Second: R7 DP2 RR → COST; different protocols. The second row improves tails while medians increase. Workload lengths: R6 text 190.03, long 1221.81, image 474.53, mixed 598.66; R7 saturation text 328.98, long 1249.73, image 485.96, mixed 590.93; all 32 output tokens per request. Execution totals repeat frozen workload pools; see the workload table. The saturation matrix mixes G16 and G32 graph-capture configurations; R7 admission bins are selection ranges, not sample min/max.
+
+[Full TP/DP/PP latency evidence](docs/latency_benchmark.md)
+
+<!-- LATENCY_BENCHMARK_END -->
+
 ## Results at a glance
 
 | Area | Verified result | Scope |

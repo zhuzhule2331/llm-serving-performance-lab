@@ -19,6 +19,24 @@ production cluster deployment. Licensing and third-party boundaries are
 documented in [LICENSE](LICENSE), [NOTICE](NOTICE), and
 [license review](docs/license_review.md).
 
+<!-- LATENCY_BENCHMARK_BEGIN -->
+
+## Latency and throughput
+
+| Workload / concurrency | TTFT P50 (ms) | TTFT P95 (ms) | TPOT P50 (ms/tok) | TPOT P95 (ms/tok) | E2E P50 (ms) | E2E P95 (ms) | Output tok/s |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| TEXT C1 | 68.51 → 60.00 | 73.10 → 60.87 | 26.06 → 16.13 | 27.37 → 16.25 | 1293.94 → 815.77 | 1356.92 → 824.21 | 37.074 → 58.682 |
+| TEXT C4 | 95.39 → 75.94 | 106.78 → 84.24 | 25.77 → 16.92 | 27.91 → 17.15 | 1304.71 → 871.18 | 1418.35 → 883.16 | 144.832 → 218.998 |
+| TEXT C8 | 145.87 → 98.22 | 163.71 → 100.64 | 26.69 → 17.75 | 27.54 → 17.85 | 1401.86 → 932.71 | 1411.00 → 938.68 | 273.533 → 411.075 |
+| IMAGE C1 | 88.13 → 61.48 | 88.36 → 62.20 | 24.88 → 15.97 | 24.93 → 16.01 | 859.12 → 556.79 | 861.18 → 558.37 | 37.273 → 57.469 |
+| IMAGE C4 | 215.21 → 119.44 | 225.03 → 128.65 | 25.81 → 16.73 | 29.40 → 17.28 | 1012.22 → 636.68 | 1079.89 → 647.85 | 124.396 → 199.622 |
+
+09C2 B1 → B2, same Compile + CUDA Graph; TEXT 48 and IMAGE 32 output tokens. P95 is descriptive. Workload lengths (closed_loop.csv): TEXT 33.62 input / 48 output tokens per request; IMAGE 95.00 / 32. 09C2 = 490 formal requests (5 arms), 09C3 = 294 (3 arms); 49 requests per arm-block.
+
+[Full latency evidence](docs/latency_benchmark.md) · [Per-round and Final Auto](docs/latency_rounds.md) · [Open-loop and SLO](docs/latency_open_loop.md)
+
+<!-- LATENCY_BENCHMARK_END -->
+
 ## Results at a glance
 
 ### 1. End-to-end serving pair (09C2)

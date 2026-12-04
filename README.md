@@ -6,6 +6,92 @@ Personal AI infrastructure research covering GPU kernel engineering,
 quantization, inference runtime, compiler integration, and serving
 performance optimization.
 
+<!-- LATENCY_BENCHMARK_BEGIN -->
+
+## Latency and throughput
+
+| Comparison | Concurrency | Avg Input Tokens | Output Tokens | Output tok/s | TTFT P95 (ms) | TPOT P95 (ms/tok) | E2E P95 (ms) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Single GPU B1→B2 TEXT C1 | 1 | 34.00 | 48 | 37.07 → 58.68 (+58.3%) | 73.10 → 60.87 (-16.7%) | 27.37 → 16.25 (-40.6%) | 1356.92 → 824.21 (-39.3%) |
+| Single GPU B1→B2 TEXT C8 | 8 | 33.50 | 48 | 273.53 → 411.07 (+50.3%) | 163.71 → 100.64 (-38.5%) | 27.54 → 17.85 (-35.2%) | 1411.00 → 938.68 (-33.5%) |
+| TP2 BF16→W8 G16 TEXT C8 | 8 | 190.03 | 32 | 230.20 → 302.62 (+31.5%) | 507.28 → 422.83 (-16.6%) | 31.63 → 23.41 (-26.0%) | 1147.88 → 877.11 (-23.6%) |
+| TP2 BF16→W8 long C8 | 8 | 1221.81 | 32 | 77.34 → 99.11 (+28.1%) | 2479.66 → 2005.74 (-19.1%) | 99.55 → 78.35 (-21.3%) | 3944.89 → 3099.85 (-21.4%) |
+| TP2 BF16→W8 image C8 | 8 | 474.53 | 32 | 107.41 → 122.49 (+14.0%) | 2052.39 → 1743.47 (-15.1%) | 61.50 → 58.96 (-4.1%) | 2738.08 → 2293.85 (-16.2%) |
+| DP2 RR→COST G32 mixed C32 | 32 | 590.93 | 32 | 239.45 → 266.25 (+11.2%) | 2989.82 → 2439.89 (-18.4%) | 199.42 → 112.48 (-43.6%) | 7820.36 → 4823.99 (-38.3%) |
+
+Historical aggregate results; P95 is descriptive. No cross-protocol speedup claim. DP mixed C32 median latency increases.
+
+Scale: 452 aggregate performance rows, 28,304 formal request executions, and 18.69M cumulative input+output tokens across the 09C2, 09C3, R6 and R7 public aggregate matrices (executed workload; not a cross-pool Sample-ID de-duplicated measure).
+
+### Benchmark Workloads
+
+| Protocol | Workload | Avg input tokens | Fixed output tokens | Formal requests (executed) |
+| --- | --- | --- | --- | --- |
+| 09C2 / 09C3 | TEXT | 33.62 | 48 | 624 |
+| 09C2 / 09C3 | IMAGE | 95.00 | 32 | 160 |
+| R6 | text | 190.03 | 32 | 1,760 |
+| R6 | long | 1221.81 | 32 | 1,760 |
+| R6 | image | 474.53 | 32 | 1,760 |
+| R6 | mixed | 598.66 | 32 | 1,760 |
+| R7 saturation | sat_text | 328.98 | 32 | 4,096 |
+| R7 saturation | sat_long | 1249.73 | 32 | 4,096 |
+| R7 saturation | sat_image | 485.96 | 32 | 4,096 |
+| R7 saturation | sat_mixed | 590.93 | 32 | 4,096 |
+
+R7 saturation admission ranges in [mg04_supervisor.py.txt](multi_gpu/benchmarks/reference/mg04_supervisor.py.txt): `SAT_BINS={'sat_text':(16,512),'sat_long':(768,3500)}`; `CTX_BINS={'ctx4k':(3072,4000),'ctx8k':(6144,8100),'ctx16k':(12288,16200),'ctx32k':(24576,32600)}` (context family). These are selection (admission) bins, not measured sample minimum/maximum lengths; averages above are computed from CSV prompt totals. No cross-pool Sample-ID de-duplication is performed.
+
+### Service-Level Objectives and Performance Gates
+
+**Final Auto absolute SLO** (20 s windows; `scripts/kernel01_final_auto.py`; all four must hold):
+
+| Final Auto SLO | Threshold | Window |
+| --- | --- | --- |
+| TTFT | ≤500 ms | 20 s |
+| TPOT | ≤40 ms/token | 20 s |
+| E2E | ≤3000 ms | 20 s |
+| Max SSE content gap | ≤250 ms | 20 s |
+
+**JOINT-02 class SLO** (40 s windows, 2 req/s, 80 requests/window):
+
+| Class | Traffic share | Requests / 40 s window | TTFT SLO (ms) | E2E SLO (ms) |
+| --- | --- | --- | --- | --- |
+| image | 40% | 32 | ≤1000 | ≤2500 |
+| short_text | 30% | 24 | ≤1000 | ≤3000 |
+| long_text | 15% | 12 | ≤4000 | ≤6500 |
+| long_output | 15% | 12 | ≤1500 | ≤10000 |
+
+**R6/R7 relative regression gates**:
+
+| R6/R7 gate | Threshold | Scope |
+| --- | --- | --- |
+| Throughput speedup | ≥1.05× | both waves |
+| TTFT P95 ratio | ≤1.10 | both waves |
+| TPOT P95 ratio | ≤1.10 | both waves |
+| Observed pass | R6 18/20; R7 DP2 RR→COST 5/16 | paired runs |
+
+**Metric distinctions**:
+
+| Concept | Definition |
+| --- | --- |
+| SLI | measured latency/throughput quantity (TTFT, TPOT, E2E, content gap) |
+| Per-request SLO decision | threshold check on one request |
+| Offered SLO Attainment | SLO-good / all offered requests, including rejections and timeouts |
+| Window Goodput | in-window SLO-good requests / window seconds |
+| Cohort Goodput | SLO-good requests / (window + drain) |
+| Relative performance gate | paired ratio test across matched runs (R6/R7), not an absolute SLO |
+
+J7 vs J0: 8.06× Window Goodput, 27/160 actively rejected, 83.125% offered SLO; J4: 0 rejected, 85.00% offered SLO, 8.00× Window Goodput. Only 20 s / 40 s test windows; no production 99%/99.9% long-run guarantee is validated. JOINT-02 threshold rationale is not recovered; see [the open-loop report](qwen3vl-single-gpu-inference/docs/latency_open_loop.md).
+
+[Full latency matrices, charts and measurement protocols](docs/latency_benchmark/README.md)
+
+![09C2 latency](docs/latency_benchmark/single_gpu.svg)
+
+![R6 TP2 latency](docs/latency_benchmark/tp2.svg)
+
+![Average input length](docs/latency_benchmark/workload_lengths.svg)
+
+<!-- LATENCY_BENCHMARK_END -->
+
 ## Multi-GPU Inference & Communication (MG04 R7)
 
 A second research line on two RTX 3090s in WSL2, without NVLink or usable GPU P2P. It covers
