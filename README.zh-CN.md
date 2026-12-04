@@ -8,6 +8,29 @@
 
 完整英文说明见 [`README.md`](README.md)。
 
+<!-- LATENCY_BENCHMARK_BEGIN -->
+
+## 延迟与吞吐对照
+
+| Comparison | Output tok/s | TTFT P95 (ms) | TPOT P95 (ms/tok) | E2E P95 (ms) |
+| --- | --- | --- | --- | --- |
+| Single GPU B1→B2 TEXT C1 | 37.07 → 58.68 (+58.3%) | 73.10 → 60.87 (-16.7%) | 27.37 → 16.25 (-40.6%) | 1356.92 → 824.21 (-39.3%) |
+| Single GPU B1→B2 TEXT C8 | 273.53 → 411.07 (+50.3%) | 163.71 → 100.64 (-38.5%) | 27.54 → 17.85 (-35.2%) | 1411.00 → 938.68 (-33.5%) |
+| TP2 BF16→W8 G16 TEXT C8 | 230.20 → 302.62 (+31.5%) | 507.28 → 422.83 (-16.6%) | 31.63 → 23.41 (-26.0%) | 1147.88 → 877.11 (-23.6%) |
+| DP2 RR→COST G32 mixed C32 | 239.45 → 266.25 (+11.2%) | 2989.82 → 2439.89 (-18.4%) | 199.42 → 112.48 (-43.6%) | 7820.36 → 4823.99 (-38.3%) |
+
+历史聚合指标：P95 为描述性结果。不同协议不可直接计算加速比；DP 混合负载 C32 的中位延迟有所上升。
+
+工作负载长度因协议而异（输入 token/请求）：09C2/09C3 TEXT 33.62、IMAGE 95.00；R6 190.03–1221.81；R7 饱和 328.98–1249.73；R6/R7 输出 32 token。R7 准入区间为筛选范围，不是样本 min/max；详见工作负载表。
+
+[完整延迟矩阵、图表、实验口径](docs/latency_benchmark/README.md)
+
+![09C2 latency](docs/latency_benchmark/single_gpu.svg)
+
+![R6 TP2 latency](docs/latency_benchmark/tp2.svg)
+
+<!-- LATENCY_BENCHMARK_END -->
+
 ## 多卡推理与通信（MG04 R7）
 
 另一条双 RTX 3090、WSL2、无可用 GPU P2P 的研究线，覆盖 Host staging、TP2 rank-local W8、

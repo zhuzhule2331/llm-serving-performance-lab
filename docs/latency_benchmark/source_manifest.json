@@ -1,0 +1,83 @@
+{
+  "scope": "Public aggregate blobs checked; no GPU rerun; derived views only",
+  "sources": {
+    "int8-lm-head/artifacts/profiling/graph_abba_20261018_180248/results.csv": {
+      "git_blob_sha1": "f8d6864132b1f08d13d266c160b12f78822e4b76",
+      "rows": 48,
+      "sha256": "08a2598eb19f476a0dcf7cea676a6545b2118109d05545aaceb9dd5f8e041050"
+    },
+    "int8-lm-head/artifacts/profiling/graph_baab_20261018_184013/results.csv": {
+      "git_blob_sha1": "e91f914415c8f9e433fa1f288ba2fb13a701f69a",
+      "rows": 48,
+      "sha256": "8127c177d75594625105f3603793858b2bd5893c397a192d0a13f46fab892bf1"
+    },
+    "int8-lm-head/vec4/serving/results.csv": {
+      "git_blob_sha1": "138dd80a4f662a8499af4fda3bf95c168fcf6468",
+      "rows": 32,
+      "sha256": "053fef8ae48e690670c2bb5def57676c33e605d2292a9141231fe8d637ad1278"
+    },
+    "multi_gpu/data/r6_matrix.csv": {
+      "git_blob_sha1": "b9fb23c6ba1df86c1414cffd88e5ca0f3767c7f4",
+      "rows": 220,
+      "sha256": "68f1acc37b71644c9d24a051b7a3810fc40c65b217e03aa4f069f8cfec7a6089"
+    },
+    "multi_gpu/data/r6_pure_w8_gate.csv": {
+      "git_blob_sha1": "26acd872d7f31b16411b53692fa6720a8f2218b9",
+      "rows": 20,
+      "sha256": "2976b40b9bcec4d73b7b8e18fdbc78e46ff77ae6b72de892dc93e8ba857b22a8"
+    },
+    "multi_gpu/data/r7_comparison.csv": {
+      "git_blob_sha1": "659341e9ee8c836172107cbb5575a20acd9fbfc2",
+      "rows": 184,
+      "sha256": "c10832e487cfa2603429bfb567f8a36a6a4a0eb3508997b9615f10cfab2333a1"
+    },
+    "multi_gpu/data/r7_saturation_matrix.csv": {
+      "git_blob_sha1": "6c4997a5e1841f002e053bac9bc3bec6e0a02f12",
+      "rows": 192,
+      "sha256": "95f4bbe881418f8b5fe06e4bc6c5f28367748df0405612c3ffeaa8360702ab87"
+    },
+    "multi_gpu/docs/benchmark_methodology.md": {
+      "git_blob_sha1": "44c3bb8813e66270c56e218a6c25359b611247e9",
+      "sha256": "6a975a49dc232562cc46ec640a69378c1d3c570c02ffb2c15d5cccd262a42bfa"
+    },
+    "qwen3vl-single-gpu-inference/docs/benchmark_protocol.md": {
+      "git_blob_sha1": "25cf9e58483462957d5ef7562435d39c07de9195",
+      "sha256": "ef319fa4191e75ffff92e4b4f048c33e5c3298281372c5316d21867caefaa039"
+    },
+    "qwen3vl-single-gpu-inference/results/serving/closed_loop.csv": {
+      "git_blob_sha1": "9811e125129e5baca6452ad9dd0a2aa876a34a9b",
+      "rows": 40,
+      "sha256": "8275eb1db3c83575fcf92f1a090d1b90de53869d344e7b1d5a12a85117f2af74"
+    },
+    "qwen3vl-single-gpu-inference/results/serving/closed_loop_phases.csv": {
+      "git_blob_sha1": "51debfe29ac9a53049acb7c0d7869dae8d69e01c",
+      "rows": 80,
+      "sha256": "91d7ed3c15bf8e1104efa8f59c63535e16472a1ec66a12ba116250c1beead79f"
+    },
+    "qwen3vl-single-gpu-inference/results/serving/final_fixed_concurrency.csv": {
+      "git_blob_sha1": "4e262d09169f0bf2cc6811a43652addc123a2616",
+      "rows": 60,
+      "sha256": "46ee9a1bf4336731c5f38411f659def1ecb77b92d29448ec39a13ec8f43882c5"
+    },
+    "qwen3vl-single-gpu-inference/results/serving/joint02.csv": {
+      "git_blob_sha1": "b7f53657fd4e9c4bc16ae2789c244c55ccf003b5",
+      "rows": 16,
+      "sha256": "5f6874ee9f421850ed8ef634054e5170b31deb95f0ba407e19ae3d41c7e97010"
+    },
+    "qwen3vl-single-gpu-inference/results/serving/open_loop.csv": {
+      "git_blob_sha1": "52a125d4831032b7a2b7aa315ed1ec3a8476ccbc",
+      "rows": 18,
+      "sha256": "c4f7a5e07b1e4e561beaf13b96e7fde783ab05b082c555d86b3fd5200cd0ce98"
+    },
+    "results/exp08_condition_summary.csv": {
+      "git_blob_sha1": "7914d8b3921b7ae78a329addd193c57c1978db28",
+      "rows": 12,
+      "sha256": "8d8371ca3b4e3ef219556307d9aa397f1abfe3ab2e82155246f544a8537139b2"
+    },
+    "results/exp11_cell_summary.csv": {
+      "git_blob_sha1": "d5715bd4dfa663c1c647a7f60a01fcb95a671673",
+      "rows": 9,
+      "sha256": "9b33177f0be7c64146363129e821d0f404b97283145c437f5f7a7c023971d416"
+    }
+  }
+}
